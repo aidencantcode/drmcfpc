@@ -361,7 +361,7 @@ export class Home {
     const fit = 0.62 * (1 - 0.14 * port);
     // at z = 1 the glass just over-fills the frame's height, so the reflection is seen at ~1:1 texels
     const dist = z <= 1 ? mix(fit, 0.1, Math.pow(zz, 0.8)) : mix(0.1, 0.012, smooth(1, 1.4, z));
-    const centre = new THREE.Vector3(0, this.size.y * 0.52 - 0.12 * port, 0).lerp(this.lensWorld, smooth(0.05, 0.8, z));
+    const centre = new THREE.Vector3(0, this.size.y * 0.52, 0).lerp(this.lensWorld, smooth(0.05, 0.8, z));
     const el = (7 - this.par.y.value * 4) * k * DEG;
     const az = (8 * k) * DEG;
     const dir = lensDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), az);
@@ -371,6 +371,10 @@ export class Home {
     this.camera.near = 0.004; this.camera.far = 12;
     const focal = mix(mix(50, 35, port), 60, zz);
     this.camera.setFocalLength(focal);
+    // portrait: shift the frame like a tilt-shift lens (no tilt, so the table reflection stays subtle)
+    const shift = 0.2 * port * k;
+    if (shift > 0.001) this.camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * shift, innerWidth, innerHeight);
+    else if (this.camera.view) this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
 
