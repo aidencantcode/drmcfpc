@@ -103,6 +103,8 @@ function loadApp(progress) {
 function refreshReflection() {
   if (!home || !app?.ready) return;
   app.snapshot(shared.scratchRT);
+  home.setWorld(app.world, app.cfg.time);    // noon and night open the home onto the viewfinder's sea and sky
+  document.body.dataset.homeMode = home.mode;
   home.setReflection(shared.scratchRT.texture, shared.scratchRT.width / shared.scratchRT.height);
 }
 

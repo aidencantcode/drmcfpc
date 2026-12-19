@@ -7,7 +7,7 @@
 
 :root {
   --ui: -apple-system, "SF Pro Text", "SF Pro Display", BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-  --serif: "Editors Note", "Iowan Old Style", Georgia, serif;
+  --serif: "Editors Note", "Iowan Old Style", Georgia, "Nirmala UI", "Noto Serif Bengali", serif;
   --yellow: #ffd60a;
   --amber: #e0a23a;
   --ink: #0b0c0b;

@@ -102,10 +102,11 @@ function achievements() {
 /* ───────────────────────── gallery ───────────────────────── */
 function gallery() {
   const cats = ['All', ...new Set(GALLERY.map((g) => g.cat))];
-  return head('gallery', 'The <em>gallery</em>.', 'Frames by our members. These are demo frames shot in our own viewfinder; members’ photographs are on their way.') +
-    `<div class="chips" role="tablist" aria-label="Filter">${cats.map((c, i) => `<button role="tab" aria-selected="${i === 0}" data-cat="${esc(c)}" class="${i === 0 ? 'on' : ''}">${esc(c)}</button>`).join('')}</div>
+  const count = (c) => (c === 'All' ? GALLERY.length : GALLERY.filter((g) => g.cat === c).length);
+  return head('gallery', 'The <em>gallery</em>.', `${GALLERY.length} frames by the club’s photographers: sports days, festivals, workshops, screenings and the campus from above.`) +
+    `<div class="chips" role="tablist" aria-label="Filter">${cats.map((c, i) => `<button role="tab" aria-selected="${i === 0}" data-cat="${esc(c)}" class="${i === 0 ? 'on' : ''}">${esc(c)}<sup>${count(c)}</sup></button>`).join('')}</div>
     <div class="masonry">${GALLERY.map((g, i) => `<figure class="shot" data-cat="${esc(g.cat)}">
-        <button class="shot-open halate" style="--img:url('${esc(abs(g.src))}')" data-i="${i}" aria-label="Open ${esc(g.title)}"><img src="${esc(g.src)}" alt="${esc(g.title)}" loading="lazy" decoding="async"/></button>
+        <button class="shot-open halate" style="--img:url('${esc(abs(g.thumb || g.src))}')" data-i="${i}" aria-label="Open ${esc(g.title)}"><img src="${esc(g.thumb || g.src)}" ${g.w ? `width="${g.w}" height="${g.h}"` : ''} alt="${esc(g.title)}" loading="lazy" decoding="async"/></button>
         ${corners}
         <figcaption><b>${esc(g.title)}</b><span>${esc(g.by)} · ${esc(g.exif)}</span></figcaption></figure>`).join('')}</div>`;
 }
@@ -118,7 +119,9 @@ function panel() {
         ${corners}<span class="fno">${String(i + 1).padStart(2, '0')}</span>
       </div>
       <h3>${esc(p.name)}</h3><p>${esc(p.role)}</p></article>`).join('');
-  const past = PANEL.past.map((y) => `<div class="year"><h3>${esc(y.session)}</h3>${y.names.length
+  const past = PANEL.past.map((y) => `<div class="year"><h3>${esc(y.session)}</h3>
+      ${y.note ? `<p class="year-note">${esc(y.note)}</p>` : ''}
+      ${y.highlights ? `<ul class="year-hi">${y.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}${y.names.length
       ? `<ul>${y.names.map((n) => typeof n === 'string' ? `<li>${esc(n)}</li>` : `<li>${esc(n.name)}<span>${esc(n.role || '')}</span></li>`).join('')}</ul>`
       : '<p class="muted">Names to be added.</p>'}</div>`).join('');
   return head('panel', 'Executive <em>panel</em>.', `The people running the club for the ${esc(PANEL.current.session)} session, and the panels that came before them.`) +

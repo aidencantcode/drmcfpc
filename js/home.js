@@ -35,6 +35,59 @@ const HOME_LOOK = {
   perf: { view: 'final' },
 };
 
+// The home follows the viewfinder's time of day. Sunset and sunrise keep the golden-noir studio; noon and night
+// open the room onto the sea: the viewfinder's own sky, sun glint, fog bank and moon behind the camera.
+const HORIZON = -1.6;   // degrees: where the sea meets the sky in the home frame
+const MODES = {
+  studio: { el: 7 },
+  noon: {
+    el: 2.5, sun: { az: 19, el: HORIZON + 6.4 }, skyGain: 0.74,
+    key: { pos: [0.62, 0.4, -1.85], color: '#fff1da', i: 15, angle: 0.62, penumbra: 0.9 },
+    fill: { pos: [-0.95, 0.55, 1.45], color: '#d6e9ff', i: 3.2, angle: 0.75, penumbra: 1 },
+    hemi: { sky: '#9cc9f2', ground: '#2a2925', i: 0.95 },
+    floor: { color: '#1e1d1b', roughness: 0.22 },
+    dust: { color: '#fff7ea', count: 260, strength: 1.3, size: 1.0 },
+    look: {
+      rays: { allDepth: false, strength: 0.34, threshold: 0.72, radius: 1.25, decay: 0.955, color: '#fff3e0' },
+      bloom: { strength: 0.12 }, halation: { strength: 0.45, threshold: 0.8, color: '#ff6a3a' },
+      film: { exposure: 0.92, temperature: -0.26, tint: 0, contrast: 1.14, saturation: 1.0, shadowTint: '#0c1a2c', highlightTint: '#e9f5ff', split: 0.35, toe: 0.12 },
+      lensfx: { grain: 0.34, vignette: 0.7 },
+    },
+  },
+  night: {
+    el: 2.5, sun: { az: 9.5, el: HORIZON + 3.6 }, skyGain: 1.0, stars: true,
+    key: { pos: [0.55, 0.3, -1.9], color: '#a7c0ff', i: 6, angle: 0.62, penumbra: 0.9 },
+    fill: { pos: [-1.0, 0.38, 1.15], color: '#ffae66', i: 2.4, angle: 0.7, penumbra: 1 },
+    hemi: { sky: '#1d2d4e', ground: '#040506', i: 0.4 },
+    floor: { color: '#0b0c10', roughness: 0.2 },
+    dust: { color: '#d6ff7c', count: 120, strength: 3.6, size: 2.4 },      // fireflies
+    look: {
+      rays: { allDepth: false, strength: 0.26, threshold: 0.66, radius: 1.2, decay: 0.95, color: '#d2e2ff' },
+      bloom: { strength: 0.16 }, halation: { strength: 0.75, threshold: 0.58, color: '#ff5a1e' },
+      film: { exposure: 1.0, temperature: -0.34, tint: 0, contrast: 1.12, saturation: 0.8, shadowTint: '#060d1c', highlightTint: '#dbe8ff', split: 0.45, toe: 0.16 },
+      lensfx: { grain: 0.55, vignette: 0.95 },
+    },
+  },
+};
+const STAR_VERT = /* glsl */`
+  attribute vec4 aStar;
+  uniform float uTime;
+  uniform float uDpr;
+  varying float vB;
+  void main() {
+    vB = aStar.w * (0.65 + 0.35 * sin(uTime * (1.5 + aStar.x * 3.0) + aStar.y * 40.0));
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = (1.2 + aStar.z * 1.8) * uDpr;
+  }
+`;
+const STAR_FRAG = /* glsl */`
+  varying float vB;
+  void main() {
+    float d = length(gl_PointCoord - 0.5);
+    gl_FragColor = vec4(vec3(0.85, 0.9, 1.0) * vB * smoothstep(0.5, 0.0, d), 1.0);
+  }
+`;
+
 const LENS_VERT = /* glsl */`
   varying vec3 vLocal;
   varying float vViewZ;
@@ -67,6 +120,7 @@ const LENS_FRAG = /* glsl */`
   uniform vec3 uCamLocal;
   uniform vec3 uKeyLocal;
   uniform vec3 uKeyColor;
+  uniform float uSlats;
   uniform float uR;
   uniform float uTime;
   uniform float uGain;
@@ -118,7 +172,7 @@ const LENS_FRAG = /* glsl */`
     // the window with the blinds, mirrored in the glass
     float kd = dot(rf, uKeyLocal);
     vec2 kp = rf.xy - uKeyLocal.xy;
-    float slats = smoothstep(0.35, 0.5, fract((kp.y * 0.8 + kp.x * 0.25) * 34.0));
+    float slats = mix(1.0, smoothstep(0.35, 0.5, fract((kp.y * 0.8 + kp.x * 0.25) * 34.0)), uSlats);
     col += uKeyColor * smoothstep(0.93, 0.985, kd) * slats * 3.5;
     col += uKeyColor * pow(max(kd, 0.0), 300.0) * 6.0;
 
@@ -142,6 +196,9 @@ export class Home {
     this.z = new Spring(0, { tension: 60, friction: 20, mass: 1 }, 1e-4);      // 0 = whole camera, 1 = into the lens
     this.par = { x: new Spring(0, { tension: 40, friction: 16, mass: 1 }), y: new Spring(0, { tension: 40, friction: 16, mass: 1 }) };
     this.onEnter = null;
+    this.mode = 'studio';
+    this.base = deepClone(this.cfg);
+    this.sunHome = new THREE.Vector3(0, 0, -1);
     this.raycaster = new THREE.Raycaster();
     this.tmp = new THREE.Vector3();
   }
@@ -180,7 +237,7 @@ export class Home {
       vertexShader: LENS_VERT, fragmentShader: LENS_FRAG,
       uniforms: {
         tReflect: U(null), uHas: U(0), uAspect: U(16 / 9), uCamLocal: U(new THREE.Vector3()), uKeyLocal: U(new THREE.Vector3(0, 0, 1)),
-        uKeyColor: U(new THREE.Color('#ffc78a')), uR: U(LENS_R), uTime: U(0), uGain: U(1.6), uGlow: U(2.5), uTexel: U(new THREE.Vector2(1 / 1280, 1 / 720)), uVirtual: U(VIRTUAL_DEPTH), uNear: U(0.01), uFar: U(12),
+        uKeyColor: U(new THREE.Color('#ffc78a')), uSlats: U(1), uR: U(LENS_R), uTime: U(0), uGain: U(1.6), uGlow: U(2.5), uTexel: U(new THREE.Vector2(1 / 1280, 1 / 720)), uVirtual: U(VIRTUAL_DEPTH), uNear: U(0.01), uFar: U(12),
       },
     });
     const lensGeo = new THREE.CircleGeometry(LENS_R, 72);
@@ -249,7 +306,15 @@ export class Home {
     rim.position.set(0.75, 0.55, -0.85);
     rim.target.position.set(0, 0.05, 0);
     s.add(rim, rim.target);
-    s.add(new THREE.HemisphereLight('#2b2620', '#050403', 0.12));
+    this.hemi = new THREE.HemisphereLight('#2b2620', '#050403', 0.12);
+    s.add(this.hemi);
+    this.studioLights = {
+      key: { pos: key.position.toArray(), color: '#ffc27a', i: 9, angle: 0.36, penumbra: 0.55, map: this.blinds },
+      fill: { pos: rim.position.toArray(), color: '#ffd7a3', i: 5, angle: 0.5, penumbra: 0.8 },
+      hemi: { sky: '#2b2620', ground: '#050403', i: 0.12 },
+      floor: { color: '#100d0a', roughness: 0.32 },
+      dust: { color: '#ffcf98', count: HOME_LOOK.dust.count, strength: HOME_LOOK.dust.strength, size: HOME_LOOK.dust.size },
+    };
 
     // dim studio for reflections in the chrome: one warm softbox where the key is, a thin strip on the right
     const pm = new THREE.PMREMGenerator(this.r);
@@ -263,6 +328,7 @@ export class Home {
     panel(0.25, 2.4, '#ffe2bf', 3, new THREE.Vector3(2.6, 1.0, -1.6));
     panel(3.0, 0.5, '#2a2a30', 1, new THREE.Vector3(0, 3.5, 0));
     this.envRT = pm.fromScene(env, 0.035);
+    this.studioEnv = this.envRT;
     s.environment = this.envRT.texture;
     env.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     pm.dispose();
@@ -272,6 +338,7 @@ export class Home {
     wall.position.set(0, 1.1, -0.7);
     wall.receiveShadow = true;
     s.add(wall);
+    this.wall = wall;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshStandardMaterial({
       color: '#100d0a', roughness: 0.32, metalness: 0.0, transparent: true, opacity: 0.86, envMapIntensity: 0.6,
     }));
@@ -280,6 +347,111 @@ export class Home {
     floor.receiveShadow = true;
     floor.renderOrder = 2;
     s.add(floor);
+    this.floor = floor;
+    // outdoors: a dark underside so the open sky never shows through the glossy (semi-transparent) table
+    this.under = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshBasicMaterial({ color: '#000' }));
+    this.under.rotation.x = -Math.PI / 2;
+    this.under.visible = false;
+    s.add(this.under);
+    this.buildStars();
+  }
+
+  buildStars() {
+    const n = 900, pos = new Float32Array(n * 3), st = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const az = (Math.random() * 2 - 1) * Math.PI;
+      const el = (HORIZON + 1.5) * DEG + Math.asin(Math.random()) * 1.2;
+      const r = 8;
+      pos.set([Math.sin(az) * Math.cos(el) * r, Math.sin(el) * r, -Math.cos(az) * Math.cos(el) * r], i * 3);
+      const b = Math.pow(Math.random(), 3);
+      st.set([Math.random(), Math.random(), b, 0.6 + b * 4.0], i * 4);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aStar', new THREE.BufferAttribute(st, 4));
+    this.starMat = new THREE.ShaderMaterial({ vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, uniforms: { uTime: U(0), uDpr: U(1) },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.stars = new THREE.Points(geo, this.starMat);
+    this.stars.frustumCulled = false;
+    this.stars.visible = false;
+    this.scene.add(this.stars);
+  }
+
+  /* ───── time of day, from the viewfinder ───── */
+  /** Called whenever the home is shown after the viewfinder has rendered: copies its sky and picks the mode. */
+  setWorld(world, timeKey) {
+    if (!world?.skyMat) return;
+    if (!this.skyMat) {
+      this.skyMat = world.skyMat.clone();                     // same shader and program, uniforms of its own
+      this.skyMesh = new THREE.Mesh(new THREE.SphereGeometry(6, 48, 24), this.skyMat);
+      this.skyMesh.frustumCulled = false;
+      this.skyMesh.renderOrder = -10;
+      this.skyMesh.visible = false;
+      this.scene.add(this.skyMesh);
+    }
+    this.world = world;
+    const mode = timeKey === 'noon' ? 'noon' : timeKey === 'night' ? 'night' : 'studio';
+    const changed = mode !== this.mode;
+    this.mode = mode;
+    if (mode !== 'studio') this.syncSky();
+    if (changed || mode !== 'studio') this.applyMode(changed);
+  }
+
+  syncSky() {
+    const src = this.world.skyMat.uniforms, dst = this.skyMat.uniforms;
+    for (const k in src) {
+      const v = src[k].value;
+      if (v && typeof v.copy === 'function' && dst[k].value && typeof dst[k].value.copy === 'function') dst[k].value.copy(v);
+      else dst[k].value = v;
+    }
+    const m = MODES[this.mode];
+    // the sun (or moon) placed in the home frame: low, beside the camera, so it shows and lays its glint on the sea
+    const a = m.sun.az * DEG, e = m.sun.el * DEG;
+    this.sunHome.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+    dst.uSunDir.value = this.sunHome; dst.uFogSunDir.value = this.sunHome;
+    dst.uDip.value = HORIZON * DEG;
+    dst.uExposure.value = src.uExposure.value * m.skyGain;
+  }
+
+  applyMode(rebuildEnv) {
+    const outdoor = this.mode !== 'studio';
+    const m = outdoor ? MODES[this.mode] : this.studioLights;
+    this.base = deepMerge(deepMerge(deepClone(DEFAULTS), deepClone(HOME_LOOK)), deepClone(outdoor ? MODES[this.mode].look : {}));
+    this.cfg = deepClone(this.base);
+    const L = (light, p, withMap) => {
+      light.position.fromArray(p.pos); light.color.set(p.color); light.angle = p.angle; light.penumbra = p.penumbra;
+      if (withMap !== undefined) light.map = withMap;
+    };
+    L(this.key, m.key, outdoor ? null : this.blinds);
+    L(this.rim, m.fill);
+    this.key.target.position.set(0, 0.05, 0);
+    this.keyI = m.key.i; this.rim.intensity = m.fill.i;
+    this.lensMat.uniforms.uSlats.value = outdoor ? 0 : 1;
+    this.lensMat.uniforms.uKeyColor.value.set(outdoor ? m.key.color : '#ffc78a');
+    this.hemi.color.set(m.hemi.sky); this.hemi.groundColor.set(m.hemi.ground); this.hemi.intensity = m.hemi.i;
+    this.floor.material.color.set(m.floor.color); this.floor.material.roughness = m.floor.roughness;
+    this.dustMat.uniforms.uColor.value.set(m.dust.color);
+    Object.assign(this.cfg.dust, { count: m.dust.count, strength: m.dust.strength, size: m.dust.size });
+    Object.assign(this.base.dust, { count: m.dust.count, strength: m.dust.strength, size: m.dust.size });
+    this.wall.visible = !outdoor;
+    if (this.skyMesh) this.skyMesh.visible = outdoor;
+    this.stars.visible = !!(outdoor && MODES[this.mode].stars);
+    // outdoors the table is a short ledge, so the sea shows past its edge
+    if (outdoor) { this.floor.scale.set(1, 0.68, 1); this.floor.position.set(0, 0, -0.15 + 2 * 0.68); }
+    else { this.floor.scale.set(1, 1, 1); this.floor.position.set(0, 0, 0.6); }
+    this.under.visible = outdoor;
+    this.under.scale.copy(this.floor.scale); this.under.position.set(0, -0.12, this.floor.position.z);
+    // reflections in the chrome and glass: the studio softboxes, or the open sky
+    if (outdoor && rebuildEnv !== false) {
+      const pm = new THREE.PMREMGenerator(this.r);
+      const env = new THREE.Scene();
+      env.add(new THREE.Mesh(this.skyMesh.geometry, this.skyMat));
+      const rt = pm.fromScene(env, 0.02, 0.1, 50);
+      pm.dispose();
+      if (this.skyEnv) this.skyEnv.dispose();
+      this.skyEnv = rt;
+    }
+    this.scene.environment = (outdoor ? this.skyEnv : this.studioEnv).texture;
   }
 
   buildDust() {
@@ -362,7 +534,7 @@ export class Home {
     // at z = 1 the glass just over-fills the frame's height, so the reflection is seen at ~1:1 texels
     const dist = z <= 1 ? mix(fit, 0.1, Math.pow(zz, 0.8)) : mix(0.1, 0.012, smooth(1, 1.4, z));
     const centre = new THREE.Vector3(0, this.size.y * 0.52, 0).lerp(this.lensWorld, smooth(0.05, 0.8, z));
-    const el = (7 - this.par.y.value * 4) * k * DEG;
+    const el = ((MODES[this.mode].el) - this.par.y.value * 4) * k * DEG;
     const az = (8 * k) * DEG;
     const dir = lensDir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), az);
     dir.y += Math.sin(el); dir.normalize();
@@ -392,17 +564,23 @@ export class Home {
     u.uGain.value = mix(0.5, 1.15, smooth(0.2, 0.9, z));
     u.uGlow.value = mix(1.6, 4.0, smooth(0.2, 0.9, z));
     // the beams thin out as we look into the glass, so they don't fog the reflection
-    this.cfg.rays.strength = HOME_LOOK.rays.strength * (1 - 0.85 * smooth(0.15, 0.75, z));
+    const B = this.base;
+    this.cfg.rays.strength = B.rays.strength * (1 - 0.85 * smooth(0.15, 0.75, z));
     const look = smooth(0.2, 0.9, z);
-    this.cfg.halation.threshold = mix(HOME_LOOK.halation.threshold, 0.86, look);
-    this.cfg.halation.strength = mix(HOME_LOOK.halation.strength, 0.5, look);
-    this.cfg.film.saturation = mix(HOME_LOOK.film.saturation, 0.85, look);
-    this.cfg.film.temperature = mix(HOME_LOOK.film.temperature, 0.04, look);
-    this.cfg.film.split = mix(HOME_LOOK.film.split, 0.2, look);
+    this.cfg.halation.threshold = mix(B.halation.threshold, 0.86, look);
+    this.cfg.halation.strength = mix(B.halation.strength, 0.5, look);
+    this.cfg.film.saturation = mix(B.film.saturation, 0.85, look);
+    this.cfg.film.temperature = mix(B.film.temperature, 0.04, look);
+    this.cfg.film.split = mix(B.film.split, 0.2, look);
+    if (this.mode !== 'studio' && this.skyMat) {
+      const su = this.skyMat.uniforms;
+      su.uTime.value += dt; su.uSeaTime.value += dt;
+      this.starMat.uniforms.uTime.value = this.time; this.starMat.uniforms.uDpr.value = this.pr || 1;
+    }
     u.uTime.value = this.time; u.uNear.value = this.camera.near; u.uFar.value = this.camera.far;
 
     // light breathing very slightly, like a tungsten lamp
-    this.key.intensity = 9 * (1 + Math.sin(this.time * 7.3) * 0.006 + Math.sin(this.time * 1.7) * 0.01);
+    this.key.intensity = (this.keyI ?? 9) * (1 + Math.sin(this.time * 7.3) * 0.006 + Math.sin(this.time * 1.7) * 0.01);
     return z;
   }
 
@@ -417,7 +595,8 @@ export class Home {
     const size = Math.sqrt(post.w * post.h);
     const lens = { focal: this.focal, N: this.N, focusM: this.focusM, gauge: 36, maxCoc: cfg.dof.maxBlur * size / 1200, boost: cfg.dof.boost };
     post.setLens(lens, this.camera.near, this.camera.far);
-    const kp = this.key.position.clone().project(this.camera);
+    const src = this.mode !== 'studio' ? this.camera.position.clone().addScaledVector(this.sunHome, 5) : this.key.position.clone();
+    const kp = src.project(this.camera);
     const sunUv = new THREE.Vector2(kp.x * 0.5 + 0.5, kp.y * 0.5 + 0.5);
     post.glowScene = null;
     post.renderHeavy(this.scene, this.camera, cfg, sunUv, 1, this.time);
@@ -432,7 +611,7 @@ export class Home {
       for (const k of ['uFocal', 'uApertureD', 'uFocus', 'uPxPerMm', 'uMaxCoc', 'uCocBoost', 'uNear', 'uFar']) u[k].value = pc[k].value;
       u.uTime.value = this.time; u.uDpr.value = this.pr || 1; u.uSize.value = cfg.dust.size * 0.7;
       u.tDepth.value = post.depthTex; u.uInvRes.value.set(1 / post.w, 1 / post.h);
-      u.uSunDir.value.copy(this.key.position).sub(this.camera.position).normalize();
+      if (this.mode !== 'studio') u.uSunDir.value.copy(this.sunHome); else u.uSunDir.value.copy(this.key.position).sub(this.camera.position).normalize();
       u.uStrength.value = cfg.dust.strength * (1 - smooth(0.6, 1, this.z.value));
       this.dust.geometry.setDrawRange(0, cfg.dust.count);
       this.r.setRenderTarget(target);

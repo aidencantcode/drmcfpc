@@ -224,30 +224,456 @@ export const PANEL = {
       { name: 'Name to come', role: 'Head of Design & IT', photo: null },
     ],
   },
-  // Earlier panels: names only, newest first. Fill `names` with strings, or with { name, role }.
+  // Earlier panels, newest first, from PANNEL/Database - FPC Executive Panels.xlsx (names and roles only).
   past: [
-    { session: '2025–2026', names: [] },
-    { session: '2024–2025', names: [] },
-    { session: '2023–2024', names: [] },
-    { session: '2022–2023', names: [] },
-    { session: '2021–2022', names: [] },
-    { session: '2019–2020', names: [] },
-    { session: '2018–2019', names: [] },
-    { session: '2017–2018', names: [] },
-    { session: '2015–2016', names: [] },
-    { session: '2014–2015', names: [] },
+    {
+      "session": "2025–2026",
+      "names": [
+        {
+          "name": "Samawat Kabir",
+          "role": "President"
+        },
+        {
+          "name": "Tahmidur Rahman",
+          "role": "General Secretary"
+        },
+        {
+          "name": "Mobinur Rahman Mahee",
+          "role": "Vice President (Morning)"
+        },
+        {
+          "name": "MD Ahnaf Abid Pranto",
+          "role": "Vice President (Day)"
+        },
+        {
+          "name": "Mehrab Ahamed Shafin",
+          "role": "Joint Secretary (Morning)"
+        },
+        {
+          "name": "Md. Ridwanur Rahman",
+          "role": "Joint Secretary (Day)"
+        },
+        {
+          "name": "Ruknin Hassan",
+          "role": "Organizing Secretary"
+        },
+        {
+          "name": "Mridha Harun Md Samin",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "Naser Abdullah Nayek",
+          "role": "Publication Secretary"
+        },
+        {
+          "name": "Ashfiqur Rahman Zabir",
+          "role": "Graphics Secretary"
+        },
+        {
+          "name": "Mohammad Ozair",
+          "role": "Treasurer"
+        },
+        {
+          "name": "Kasim Nur Naqib",
+          "role": "External Affairs Secretary"
+        },
+        {
+          "name": "Mirza Ashfi",
+          "role": "Human Resource Secretary"
+        }
+      ]
+    },
+    {
+      "session": "2023–2024",
+      "names": [
+        {
+          "name": "Shehab Shahriar Fardin",
+          "role": "President"
+        },
+        {
+          "name": "Rezwat Jahan Razin",
+          "role": "General Secretary"
+        },
+        {
+          "name": "Nazib Rahman Salat",
+          "role": "Vice President (Central)"
+        },
+        {
+          "name": "Shahad Nahin Borno",
+          "role": "Vice President (Admin)"
+        },
+        {
+          "name": "Khaliq Uz Zaman Chowdhury",
+          "role": "Joint Secretary (General)"
+        },
+        {
+          "name": "Kazi Imtiaz Arefin",
+          "role": "Joint Secretary (Management)"
+        },
+        {
+          "name": "Shahriar Arko",
+          "role": "Head of Creative"
+        },
+        {
+          "name": "Abu Ifran Arib",
+          "role": "Organizing Secretary"
+        },
+        {
+          "name": "Tahmid Hasan",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "Md. Abir Ul Haque",
+          "role": "Photography & Graphics Secretary"
+        },
+        {
+          "name": "Mahmudul Hasan Mubin",
+          "role": "Treasurer"
+        },
+        {
+          "name": "Sejan Mahmud",
+          "role": "Publication Secretary"
+        },
+        {
+          "name": "Nahian Safwan",
+          "role": "Human Resource"
+        }
+      ],
+      "highlights": [
+        "Secured 4th position in the event \"Bangladesh Youth Photography Exhibit-Season 2\" organized by Glory Photography Ltd.",
+        "Events organised: Winter Through The Lens (Online photo contest)."
+      ]
+    },
+    {
+      "session": "2023",
+      "names": [
+        {
+          "name": "Abrar Daiyan",
+          "role": "President"
+        },
+        {
+          "name": "Rubaiyat Been Haider",
+          "role": "General Secretary"
+        },
+        {
+          "name": "Ishateer Radiyat",
+          "role": "Vice President"
+        },
+        {
+          "name": "Ratul Hasan Khan",
+          "role": "Joint Secretary Morning"
+        },
+        {
+          "name": "Bibak Kumer Sarker",
+          "role": "Joint Secretary Day"
+        },
+        {
+          "name": "Md. Azmayeen Fayekh",
+          "role": "Organizing Secretary"
+        },
+        {
+          "name": "Khandoker Samin Yeasir",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "Abu Bakkar Siddique Ridwan",
+          "role": "Treasurer"
+        },
+        {
+          "name": "Maruf Hasan Murad",
+          "role": "Publication Secretary"
+        },
+        {
+          "name": "Mehedi Hasan Shuvo",
+          "role": "Photography and Graphics Secretary"
+        },
+        {
+          "name": "Yousuf Hasan Efty",
+          "role": "External Affairs Secretary"
+        }
+      ],
+      "note": "Founding panel of DRMC Film and Photography Club.",
+      "highlights": [
+        "Organiser of 7th DRMC Samaira Group National Photography Fest 2023.",
+        "Launched Spotlight Magazine.",
+        "Made club's first website.",
+        "Host of RLC x DRMCFPC presents Shortfilm Contest 2023.",
+        "Gave free video editing course to its club members."
+      ]
+    },
+    {
+      "session": "2021–2022",
+      "names": [
+        {
+          "name": "Md Muhtasim Sarker",
+          "role": "President"
+        },
+        {
+          "name": "Arafat Islam Emon",
+          "role": "General Secretary"
+        },
+        {
+          "name": "Md Shahidur rahman Razon",
+          "role": "Vice President Morning"
+        },
+        {
+          "name": "Mir Muhaiminul Shakkhor",
+          "role": "Vice President Day"
+        },
+        {
+          "name": "Ahmed Hamim Anonto",
+          "role": "Joint Secretary"
+        },
+        {
+          "name": "K.M. Fazlay Rabbie Onindo",
+          "role": "Organizing Secretary"
+        },
+        {
+          "name": "Hamim Gazi",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "Ahmed Mahir Daiyan",
+          "role": "Treasurer"
+        },
+        {
+          "name": "Sazedur Rahman Sunny",
+          "role": "Publication Secretary"
+        },
+        {
+          "name": "Md. Moshiur Rahman Khan Asif",
+          "role": "A. Publication Secretary"
+        },
+        {
+          "name": "Nafis Ahnaf",
+          "role": "Photography and Graphics Secretary"
+        },
+        {
+          "name": "Abrar Daiyan",
+          "role": "Internal & External Affairs Secretary"
+        }
+      ]
+    },
+    {
+      "session": "2020–2021",
+      "names": [
+        {
+          "name": "সাকলাইন রিজভী",
+          "role": "President"
+        },
+        {
+          "name": "রাশেদুল ইসলাম রাতুল",
+          "role": "General Secretary"
+        },
+        {
+          "name": "রাফিত রায়ান অরিত",
+          "role": "Vice President"
+        },
+        {
+          "name": "মাসাবি আল হক",
+          "role": "Joint Secretary"
+        },
+        {
+          "name": "মো: আব্দুল রাফি বেগ",
+          "role": "Joint Secretary"
+        },
+        {
+          "name": "মো: আরাফাত ইসলাম",
+          "role": "Organizing Secretary"
+        },
+        {
+          "name": "আহমেদ হামিম অনন্ত",
+          "role": "Treasurer"
+        },
+        {
+          "name": "মো: শহিদুর রহমান রাজন",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "মো: মুহতাসিম সরকার মিহাদ",
+          "role": "Photography and Graphics Secretary"
+        },
+        {
+          "name": "মাসমুম তাইফ",
+          "role": "External Affairs Secretary"
+        }
+      ]
+    },
+    {
+      "session": "2019–2020",
+      "names": [
+        {
+          "name": "Yeameen Iqbal Sabath",
+          "role": "President"
+        },
+        {
+          "name": "Ahnaf Ahmed Safwat Reza",
+          "role": "General Secretary"
+        },
+        {
+          "name": "Irtiza Ahmed Miazee",
+          "role": "Vice President (Morning)"
+        },
+        {
+          "name": "Ziaur Akib",
+          "role": "Vice President (Day)"
+        },
+        {
+          "name": "Efty Hasan Aontu",
+          "role": "Joint Secretary"
+        },
+        {
+          "name": "Adnan Sami",
+          "role": "Organizing Secretary"
+        },
+        {
+          "name": "Rafit Rayan Orit",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "Arnob Chowdhury Aronno",
+          "role": "Treasurer"
+        },
+        {
+          "name": "Maasaabee Al haque",
+          "role": "Publication Secretary"
+        },
+        {
+          "name": "Saqlain Rizve",
+          "role": "Photography and Graphics Secretary"
+        },
+        {
+          "name": "Rafi Beg",
+          "role": "Internal Affairs Secretary"
+        },
+        {
+          "name": "Sayed Ashraful Islam Opin",
+          "role": "External Affairs Secretary"
+        }
+      ],
+      "note": "Founding panel of DRMC Photography Club."
+    },
+    {
+      "session": "2018–2019",
+      "names": [
+        {
+          "name": "Md Naved Emtiaz Chowdhury",
+          "role": "President"
+        },
+        {
+          "name": "Fardin Ibn Zaman",
+          "role": "General Secretary"
+        },
+        {
+          "name": "Shahrukh Zayed",
+          "role": "Vice President"
+        },
+        {
+          "name": "Raiyan-Ur-Rashid Khan",
+          "role": "Joint Secretary"
+        },
+        {
+          "name": "Muhaimen Atiq Khan",
+          "role": "Joint Secretary"
+        },
+        {
+          "name": "Farhan Tahmid",
+          "role": "Organizing Secretary"
+        },
+        {
+          "name": "Md Ashik Raj",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "Misbahul Islam",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "Taswar Ahmed",
+          "role": "Treasurer"
+        },
+        {
+          "name": "Fahim Tazwar",
+          "role": "Publication Secretary"
+        },
+        {
+          "name": "Yeaminul Haque",
+          "role": "Photography & Graphics Secretary"
+        },
+        {
+          "name": "Partha Saha",
+          "role": "Art & Craft Secretary"
+        },
+        {
+          "name": "Ashfaque Ahmed",
+          "role": "Cultural Secretary"
+        },
+        {
+          "name": "Shamim Hasan Dhrubo",
+          "role": "Wall-Magazine Secretary"
+        }
+      ]
+    },
+    {
+      "session": "2017–2018",
+      "names": [
+        {
+          "name": "Ohin Sarwar",
+          "role": "President"
+        },
+        {
+          "name": "Azmain Mahmud",
+          "role": "General Secretary"
+        },
+        {
+          "name": "Shahriar Tanmoy",
+          "role": "Vice President"
+        },
+        {
+          "name": "Hasib Rahman",
+          "role": "Joint Secretary"
+        },
+        {
+          "name": "Sheikh Mashud Abir",
+          "role": "Organizing Secretary"
+        },
+        {
+          "name": "Md. Mokhtadir Hossain",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "Safayet Nabil",
+          "role": "Office Secretary"
+        },
+        {
+          "name": "Safwan Muhammad",
+          "role": "Publication Secretary"
+        },
+        {
+          "name": "Tawfiq Ahmed Fuad",
+          "role": "Cultural Organizer"
+        },
+        {
+          "name": "Rabindranath Roy",
+          "role": "Cultural Secretary"
+        },
+        {
+          "name": "Redwan Kabir Anik",
+          "role": "Art & Craft Secretary"
+        },
+        {
+          "name": "Sumain Rafin",
+          "role": "Wall Magazine Secretary"
+        },
+        {
+          "name": "Chandan Saha",
+          "role": "Food Management Secretary"
+        }
+      ],
+      "note": "Founding panel of DRMC Art and Photography Club."
+    }
   ],
 };
 
-// Gallery: demo frames rendered from the viewfinder until real photos arrive. `cat` drives the filter chips.
-export const GALLERY = [
-  { src: 'assets/gallery/demo-01.webp', title: 'Gate at golden hour', by: 'Demo frame', cat: 'Landscape', exif: '50mm · ƒ2.8 · 1/1250 · ISO 200' },
-  { src: 'assets/gallery/demo-02.webp', title: 'The fortress, compressed', by: 'Demo frame', cat: 'Street', exif: '135mm · ƒ2.8 · 1/1600 · ISO 200' },
-  { src: 'assets/gallery/demo-03.webp', title: 'Moon over the pass', by: 'Demo frame', cat: 'Night', exif: '50mm · ƒ2.8 · 8" · ISO 200' },
-  { src: 'assets/gallery/demo-04.webp', title: 'Sunrise fog bank', by: 'Demo frame', cat: 'Landscape', exif: '35mm · ƒ4 · 1/2000 · ISO 200' },
-  { src: 'assets/gallery/demo-05.webp', title: 'Noon, Cine 500T', by: 'Demo frame', cat: 'Film stills', exif: '24mm · ƒ5.6 · 1/4000 · ISO 500' },
-  { src: 'assets/gallery/demo-06.webp', title: 'Lanterns', by: 'Demo frame', cat: 'Night', exif: '85mm · ƒ1.8 · 4" · ISO 800' },
-  { src: 'assets/gallery/demo-07.webp', title: 'Silver hills', by: 'Demo frame', cat: 'Film stills', exif: '50mm · ƒ8 · 1/500 · ISO 400' },
-  { src: 'assets/gallery/demo-08.webp', title: 'Ember dusk', by: 'Demo frame', cat: 'Landscape', exif: '85mm · ƒ2 · 1/800 · ISO 800' },
-  { src: 'assets/gallery/demo-09.webp', title: 'Verde', by: 'Demo frame', cat: 'Street', exif: '35mm · ƒ2.8 · 1/1000 · ISO 400' },
-];
+// Gallery photos live in js/gallery.js (generated from the GALLERY folder).
+export { GALLERY } from './gallery.js';

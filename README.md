@@ -21,7 +21,8 @@ The site uses hash routes: `#/` (home), `#/viewfinder`, `#/achievements`, `#/gal
 | Fun facts (loader, menu, About) | `FACTS` |
 | Fests on the Achievements page | `FESTS` (posters in `assets/fests/`) |
 | Executive panel | `PANEL.current.members`: set `name`, `role` and `photo: 'assets/team/name.webp'`. For past years, add names to `PANEL.past[i].names` as strings or `{ name, role }`. |
-| Gallery | `GALLERY`: drop photos in `assets/gallery/` and list them with `title`, `by`, `cat` and `exif`. The filter chips come from `cat`. |
+| Gallery | `js/gallery.js`, generated from the local `GALLERY` folder (106 photos, as WebP in `assets/gallery/full` and `thumb`). Edit `title` or `cat` freely; the filter chips come from `cat`. |
+| Past panels | `PANEL.past`, generated from `PANNEL/Database - FPC Executive Panels.xlsx`: names, roles and highlights only. Phone numbers and emails are never published. |
 
 Use portrait photos of about 4:5 for the panel. Keep gallery photos around 1400 px on the long side, saved as WebP at about 80% quality.
 
@@ -48,6 +49,7 @@ Then open http://localhost:5173.
 On the home page:
 - **Scroll / pinch / ↑↓** pulls focus into the lens.
 - **Click the lens** or press **Enter** to go through.
+- The home follows the viewfinder's time of day. Sunset and sunrise keep the golden-noir studio. Noon and night open the room onto the viewfinder's sea, sky, sun glint, fog bank and moon, with stars and fireflies at night.
 
 In the viewfinder:
 
