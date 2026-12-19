@@ -1,0 +1,12 @@
+# Publish only the website. Source files (Blender scene, PDFs, logo master, font zip, spare models) stay local.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/manifest.webmanifest
+!/robots.txt
+!/sitemap.xml
+!/README.md
+!/css/
+!/js/
+!/assets/

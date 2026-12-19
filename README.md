@@ -1,0 +1,135 @@
+# DRMC Film and Photography Club: website
+
+The club's site, built with three.js and no build step. It has two WebGL scenes:
+- **Home**: the club's Canon AT-1, lit like a noir still. Its lens reflects the viewfinder. Scroll or pinch to pull focus into the glass, and keep going (or click the lens) to open the shutter into the viewfinder.
+- **Viewfinder**: a landscape seen through a camera. It has a painterly filter, god rays, height fog, real thin-lens depth of field, halation, bloom, film emulation and grain.
+
+The content pages are Achievements, Gallery, Executive Panel, About and Contact. They are built from `js/data.js`.
+
+## Pages and routes
+
+The site uses hash routes: `#/` (home), `#/viewfinder`, `#/achievements`, `#/gallery`, `#/panel`, `#/about` and `#/contact`. Any other route shows a 404 frame.
+- Both 3D scenes share one WebGL context. Only the visible one renders, and content pages pause WebGL entirely.
+- The viewfinder loads in the background while you are on the home page.
+- Moving between 3D scenes uses the iris shutter. While something loads, the loader shows a fun fact.
+
+## Editing content (`js/data.js`)
+
+| What | Where |
+|---|---|
+| Contact details, address and map | `CLUB` |
+| Fun facts (loader, menu, About) | `FACTS` |
+| Fests on the Achievements page | `FESTS` (posters in `assets/fests/`) |
+| Executive panel | `PANEL.current.members`: set `name`, `role` and `photo: 'assets/team/name.webp'`. For past years, add names to `PANEL.past[i].names` as strings or `{ name, role }`. |
+| Gallery | `GALLERY`: drop photos in `assets/gallery/` and list them with `title`, `by`, `cat` and `exif`. The filter chips come from `cat`. |
+
+Use portrait photos of about 4:5 for the panel. Keep gallery photos around 1400 px on the long side, saved as WebP at about 80% quality.
+
+## Run it
+
+Serve the folder with any static server (ES modules don't load from `file://`):
+
+```
+py -m http.server 5173
+```
+
+Then open http://localhost:5173.
+
+| URL flag | What it does |
+|---|---|
+| `?debug` | Opens the viewfinder's art-direction panel. Pressing **D** or triple-tapping the logo also works. |
+| `?perf` | Shows a live performance and memory HUD, and logs a report every 5 s. |
+| `?q=high` / `medium` / `low` | Forces a quality tier. By default the tier is picked per device. |
+| `?time=sunrise` / `noon` / `sunset` / `night` | Starts at a time of day. |
+| `?lapse` | Starts the time-lapse. |
+
+## Controls
+
+On the home page:
+- **Scroll / pinch / ↑↓** pulls focus into the lens.
+- **Click the lens** or press **Enter** to go through.
+
+In the viewfinder:
+
+- **Drag** to orbit the view.
+- **Scroll / pinch** to zoom (real focal length).
+- **Tap** to focus, **long-press** for AE/AF lock, **double-tap** to reset.
+- **Shift + scroll** or `[` `]` to change aperture.
+- **Space** for the shutter, **G** for the grid, **1–5** for film stocks.
+- **T** steps through sunrise, noon, sunset and night. **L** (or the ⏱ button) starts the time-lapse, which cycles through all four with the clouds racing.
+- Tap any readout (aperture, ISO, EV, lens, focus) to put it on the dial.
+
+## Tuning the look
+
+Open the debug panel (**D**) and press **📋 Copy settings JSON** to copy every value. Paste it into `DEFAULTS` in `js/config.js` to make it permanent. **💾 Save in browser** keeps your values locally while you experiment.
+
+## Cloud PNGs
+
+1. Put PNGs with transparent backgrounds into `assets/clouds/`.
+2. List them in `assets/clouds/clouds.json`:
+
+```json
+{ "cards": [ { "file": "cloud1.png", "az": -20, "el": 6, "size": 40, "rotation": 0, "opacity": 1, "flip": false } ] }
+```
+
+The fields are:
+- `az`: degrees left (−) or right (+) of the opening camera heading.
+- `el`: degrees above the horizon.
+- `size`: angular width in degrees.
+
+To place clouds visually, open the debug panel and drag PNGs onto the page. Each one lands at the view centre, and you can adjust it under **Clouds → PNG cards**. **📋 Copy clouds.json** then gives you the manifest.
+
+## Files
+
+| Path | Contents |
+|---|---|
+| `js/config.js` | All tunable values and film stocks. |
+| `js/shaders.js` | All GLSL. |
+| `js/post.js` | The post-processing pipeline. |
+| `js/world.js` | Terrain, shadow, sky, cloud cards and dust. |
+| `js/ui.js` | Viewfinder UI, dial and iris. |
+| `js/site.js` | The entry point: shared renderer, router, iris and loader, menu and frame loop. |
+| `js/home.js` | The home scene: camera model, lens glass, noir lighting and the focus pull. |
+| `js/viewfinder.js` | The viewfinder scene: camera rig, input and frame. |
+| `js/pages.js` | Content pages, footer and lightbox. |
+| `js/data.js` | All club content. |
+| `js/perf.js` | Performance and memory monitor with budgets. |
+| `css/site.css` | Site shell, home, menu and page styles. `css/style.css` holds the viewfinder UI. |
+| `assets/models/canon-at1.glb` | "Canon AT-1" by AleixoAlonso on Sketchfab, CC BY 4.0. The credit is in the footer and must stay. |
+| `assets/brand/` | Club logos as recolourable SVG masks, plus icons. |
+| `js/quality.js` | Device tiers and adaptive resolution. |
+| `js/debug.js` | The debug panel. |
+| `js/capture.js` | Shutter sound and framed prints. |
+| `assets/models/yanmen_hi.glb` | Desktop mesh: cleaned, decimated and re-baked from the `.blend`. |
+| `assets/models/yanmen_lo.glb` | Phone mesh: same process. |
+
+## How a frame is made
+
+1. The terrain is lit by a golden sun with a static soft shadow map and teal sky fill. Height fog scatters toward the sun.
+2. The sky dome has procedural clouds, PNG cloud cards and a sun disc. Below the horizon it ray-traces a sea plane: it reflects the sky, catches a sun glint and a shimmering glitter path, and fades into haze. A broken fog bank sits on the water, and the god rays pass through its gaps. Each time of day (sunrise, noon, sunset, night) sets its own sky, sun, fog, sea and grade. At night the disc becomes a full moon with maria and a halo, and the sea turns silver.
+   Fireflies, house lights and distant village lights are glow points. They are drawn into the HDR image after the paint pass, so they stay crisp and still get bokeh, bloom and halation. Stars are added the same way. The house lights also cast warm light on the walls near them.
+3. The paint pass runs a structure tensor and an anisotropic Kuwahara filter (8 sectors with polynomial weights). A flow-aligned brush smear then adds bristles, impasto relief and canvas weave.
+4. God rays come from a radial blur of the sky around the sun.
+5. Depth of field uses the thin-lens circle of confusion (focal length, ƒ-number, focus distance, sensor size) with a golden-angle bokeh gather.
+6. A highlight pyramid produces bloom and halation. Halation is a red-orange halo that hugs bright edges.
+7. Film emulation applies dye crosstalk, per-layer characteristic curves, split toning, ISO-dependent grain, optical vignetting, chromatic aberration and gate weave.
+
+When nothing moves, the heavy passes are cached and only the grain animates. This saves battery on phones.
+
+## Performance budget
+
+`js/perf.js` adds up the memory held by render targets, textures and geometry, and reads the JS heap where Chrome exposes it. It compares these, and the 95th-percentile frame time, against fixed budgets:
+
+| Measure | Budget |
+|---|---|
+| JS heap | 220 MB |
+| GPU, desktop | 360 MB |
+| GPU, phone | 220 MB |
+| p95 frame time | 34 ms |
+
+When a budget is exceeded, the render scale steps down. Open `?perf` to watch the numbers, or run `__perf.report()` in the console.
+
+## Before going live
+
+- Replace `https://example.org/` in `sitemap.xml` with the real address.
+- The Editor's Note font is a desktop licence. Check that its licence covers web embedding, or buy the webfont licence.
