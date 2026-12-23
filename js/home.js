@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DEFAULTS, deepClone, deepMerge } from './config.js';
 import { finalUniformsFor } from './post.js';
 import { Spring } from './spring.js';
+import { Prints } from './prints.js';
 import * as S from './shaders.js';
 
 const DEG = Math.PI / 180;
@@ -19,29 +20,44 @@ const LENS_LOCAL = new THREE.Vector3(0, -0.0812, 0.031);
 const LENS_R = 0.0262;
 const VIRTUAL_DEPTH = 0.35;   // metres behind the glass where the reflected image "lives" (what focus has to reach)
 
-// Look: golden noir. Not black and white, but close to it, with warm highlights that bloom and halate.
+// Sunset look, from the club's palette: Smoky black 110703, Licorice 230F08, Black bean 34170D, Kobicha 6E3C19,
+// Chamoisee A7795E. Close to monochrome, with warm highlights that bloom and halate.
 const HOME_LOOK = {
   paint: { enabled: false },
-  rays: { enabled: true, allDepth: true, strength: 0.42, density: 0.94, decay: 0.962, threshold: 0.8, radius: 1.35, color: '#ffc98c' },
+  rays: { enabled: true, allDepth: true, strength: 0.42, density: 0.94, decay: 0.962, threshold: 0.8, radius: 1.35, color: '#e0ab88' },
   dof: { enabled: true, maxBlur: 30, sharpBias: 0.6, boost: 1.0 },
   bloom: { strength: 0.1, radius: 0.85 },
-  halation: { strength: 0.85, threshold: 0.7, radius: 0.75, color: '#ff4a12', edge: 1.0 },
+  halation: { strength: 0.6, threshold: 0.75, radius: 0.75, color: '#c8703c', edge: 1.0 },
   film: {
-    exposure: 1.0, temperature: 0.2, todShift: 0, todSplit: 1, tint: 0.02, contrast: 1.16, saturation: 0.62, crosstalk: 0.3,
-    toe: 0.2, shoulder: 0.88, blackLift: 0.018, shadowTint: '#0f1a1b', highlightTint: '#ffb35c', split: 0.5, fade: 0.0, bw: false,
+    exposure: 1.06, temperature: 0.1, todShift: 0, todSplit: 1, tint: 0.02, contrast: 1.12, saturation: 0.62, crosstalk: 0.12,
+    toe: 0.2, shoulder: 0.88, blackLift: 0.018, shadowTint: '#2a180d', highlightTint: '#dcb498', split: 0.5, fade: 0.0, bw: false,
   },
   lensfx: { grain: 0.46, grainSize: 1.0, grainColor: 0.2, grainFps: 24, vignette: 0.9, optical: 1.0, aberration: 0.45, weave: 0.35, flicker: 0.03 },
   dust: { enabled: true, count: 320, strength: 1.1, size: 1.0 },
   perf: { view: 'final' },
 };
 
-// The home follows the viewfinder's time of day. Sunset and sunrise keep the golden-noir studio; noon and night
+// The home follows the viewfinder's time of day. Sunset is the studio; sunrise, noon and night
 // open the room onto the sea: the viewfinder's own sky, sun glint, fog bank and moon behind the camera.
 const HORIZON = -1.6;   // degrees: where the sea meets the sky in the home frame
 const MODES = {
-  studio: { el: 7 },
+  studio: { el: 15, glow: 0.05 },
+  sunrise: {
+    el: 6, glow: 0.2, sun: { az: 17, el: HORIZON + 3.4 }, skyGain: 0.8,
+    key: { pos: [0.6, 0.34, -1.85], color: '#ffc0a0', i: 13, angle: 0.62, penumbra: 0.9 },
+    fill: { pos: [-0.95, 0.55, 1.45], color: '#ffd2cf', i: 2.8, angle: 0.75, penumbra: 1 },
+    hemi: { sky: '#d8a0a8', ground: '#2a1c20', i: 0.7 },
+    floor: { color: '#1d1417', roughness: 0.24 },
+    dust: { color: '#ffe0cf', count: 280, strength: 1.3, size: 1.0 },
+    look: {
+      rays: { allDepth: false, strength: 0.36, threshold: 0.7, radius: 1.3, decay: 0.957, color: '#ffc7ae' },
+      bloom: { strength: 0.13 }, halation: { strength: 0.6, threshold: 0.75, color: '#ff5a3a' },
+      film: { exposure: 0.95, temperature: 0.02, tint: 0.05, contrast: 1.12, saturation: 0.92, shadowTint: '#22141f', highlightTint: '#ffd9c8', split: 0.4, toe: 0.12 },
+      lensfx: { grain: 0.36, vignette: 0.75 },
+    },
+  },
   noon: {
-    el: 2.5, sun: { az: 19, el: HORIZON + 6.4 }, skyGain: 0.74,
+    el: 6, glow: 0.24, sun: { az: 19, el: HORIZON + 4.6 }, skyGain: 0.74,
     key: { pos: [0.62, 0.4, -1.85], color: '#fff1da', i: 15, angle: 0.62, penumbra: 0.9 },
     fill: { pos: [-0.95, 0.55, 1.45], color: '#d6e9ff', i: 3.2, angle: 0.75, penumbra: 1 },
     hemi: { sky: '#9cc9f2', ground: '#2a2925', i: 0.95 },
@@ -55,7 +71,7 @@ const MODES = {
     },
   },
   night: {
-    el: 2.5, sun: { az: 9.5, el: HORIZON + 3.6 }, skyGain: 1.0, stars: true,
+    el: 6, glow: 0.12, sun: { az: 9.5, el: HORIZON + 3.4 }, skyGain: 1.0, stars: true,
     key: { pos: [0.55, 0.3, -1.9], color: '#a7c0ff', i: 6, angle: 0.62, penumbra: 0.9 },
     fill: { pos: [-1.0, 0.38, 1.15], color: '#ffae66', i: 2.4, angle: 0.7, penumbra: 1 },
     hemi: { sky: '#1d2d4e', ground: '#040506', i: 0.4 },
@@ -237,7 +253,7 @@ export class Home {
       vertexShader: LENS_VERT, fragmentShader: LENS_FRAG,
       uniforms: {
         tReflect: U(null), uHas: U(0), uAspect: U(16 / 9), uCamLocal: U(new THREE.Vector3()), uKeyLocal: U(new THREE.Vector3(0, 0, 1)),
-        uKeyColor: U(new THREE.Color('#ffc78a')), uSlats: U(1), uR: U(LENS_R), uTime: U(0), uGain: U(1.6), uGlow: U(2.5), uTexel: U(new THREE.Vector2(1 / 1280, 1 / 720)), uVirtual: U(VIRTUAL_DEPTH), uNear: U(0.01), uFar: U(12),
+        uKeyColor: U(new THREE.Color('#ecb795')), uSlats: U(1), uR: U(LENS_R), uTime: U(0), uGain: U(1.6), uGlow: U(2.5), uTexel: U(new THREE.Vector2(1 / 1280, 1 / 720)), uVirtual: U(VIRTUAL_DEPTH), uNear: U(0.01), uFar: U(12),
       },
     });
     const lensGeo = new THREE.CircleGeometry(LENS_R, 72);
@@ -271,6 +287,7 @@ export class Home {
 
     this.buildSet();
     this.buildDust();
+    this.prints = new Prints(this.scene, Math.min(4, this.r.capabilities.getMaxAnisotropy()));
     this.ready = true;
     return this;
   }
@@ -292,7 +309,7 @@ export class Home {
     this.blinds = new THREE.CanvasTexture(cv);
     this.blinds.colorSpace = THREE.SRGBColorSpace;
 
-    const key = this.key = new THREE.SpotLight('#ffc27a', 9, 6, 0.36, 0.55, 2);
+    const key = this.key = new THREE.SpotLight('#ffd9b4', 9, 6, 0.36, 0.55, 2);
     key.position.set(-0.95, 1.05, 1.05);
     key.target.position.set(0.05, 0.05, -0.05);
     key.map = this.blinds;
@@ -302,30 +319,30 @@ export class Home {
     key.shadow.bias = -0.0003; key.shadow.normalBias = 0.004;
     s.add(key, key.target);
 
-    const rim = this.rim = new THREE.SpotLight('#ffd7a3', 5, 5, 0.5, 0.8, 2);
+    const rim = this.rim = new THREE.SpotLight('#f5d4b8', 2.2, 5, 0.5, 0.8, 2);
     rim.position.set(0.75, 0.55, -0.85);
     rim.target.position.set(0, 0.05, 0);
     s.add(rim, rim.target);
-    this.hemi = new THREE.HemisphereLight('#2b2620', '#050403', 0.12);
+    this.hemi = new THREE.HemisphereLight('#a7795e', '#230f08', 0.4);
     s.add(this.hemi);
     this.studioLights = {
-      key: { pos: key.position.toArray(), color: '#ffc27a', i: 9, angle: 0.36, penumbra: 0.55, map: this.blinds },
-      fill: { pos: rim.position.toArray(), color: '#ffd7a3', i: 5, angle: 0.5, penumbra: 0.8 },
-      hemi: { sky: '#2b2620', ground: '#050403', i: 0.12 },
-      floor: { color: '#100d0a', roughness: 0.32 },
-      dust: { color: '#ffcf98', count: HOME_LOOK.dust.count, strength: HOME_LOOK.dust.strength, size: HOME_LOOK.dust.size },
+      key: { pos: key.position.toArray(), color: '#ffd9b4', i: 9, angle: 0.36, penumbra: 0.55, map: this.blinds },
+      fill: { pos: rim.position.toArray(), color: '#f5d4b8', i: 2.2, angle: 0.5, penumbra: 0.8 },
+      hemi: { sky: '#a7795e', ground: '#230f08', i: 0.4 },
+      floor: { color: '#2c1c12', roughness: 0.42 },
+      dust: { color: '#e3b597', count: HOME_LOOK.dust.count, strength: HOME_LOOK.dust.strength, size: HOME_LOOK.dust.size },
     };
 
     // dim studio for reflections in the chrome: one warm softbox where the key is, a thin strip on the right
     const pm = new THREE.PMREMGenerator(this.r);
     const env = new THREE.Scene();
-    env.add(new THREE.Mesh(new THREE.SphereGeometry(5, 24, 12), new THREE.MeshBasicMaterial({ color: '#070605', side: THREE.BackSide })));
+    env.add(new THREE.Mesh(new THREE.SphereGeometry(5, 24, 12), new THREE.MeshBasicMaterial({ color: '#110703', side: THREE.BackSide })));
     const panel = (w, h, c, i, pos) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide }));
       m.position.copy(pos); m.lookAt(0, 0, 0); env.add(m);
     };
-    panel(1.6, 1.2, '#ffc27a', 6, new THREE.Vector3(-2.2, 2.2, 2.4));
-    panel(0.25, 2.4, '#ffe2bf', 3, new THREE.Vector3(2.6, 1.0, -1.6));
+    panel(1.6, 1.2, '#f0b893', 6, new THREE.Vector3(-2.2, 2.2, 2.4));
+    panel(0.25, 2.4, '#f0d3bf', 3, new THREE.Vector3(2.6, 1.0, -1.6));
     panel(3.0, 0.5, '#2a2a30', 1, new THREE.Vector3(0, 3.5, 0));
     this.envRT = pm.fromScene(env, 0.035);
     this.studioEnv = this.envRT;
@@ -334,13 +351,13 @@ export class Home {
     pm.dispose();
 
     // backdrop wall and glossy table
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.2), new THREE.MeshStandardMaterial({ color: '#4a3a2c', roughness: 0.96, metalness: 0 }));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 3.2), new THREE.MeshStandardMaterial({ color: '#86704c', roughness: 0.96, metalness: 0 }));
     wall.position.set(0, 1.1, -0.7);
     wall.receiveShadow = true;
     s.add(wall);
     this.wall = wall;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshStandardMaterial({
-      color: '#100d0a', roughness: 0.32, metalness: 0.0, transparent: true, opacity: 0.86, envMapIntensity: 0.6,
+      color: '#2c1c12', roughness: 0.4, metalness: 0.0, transparent: true, opacity: 0.86, envMapIntensity: 0.6,
     }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.set(0, 0, 0.6);
@@ -390,7 +407,7 @@ export class Home {
       this.scene.add(this.skyMesh);
     }
     this.world = world;
-    const mode = timeKey === 'noon' ? 'noon' : timeKey === 'night' ? 'night' : 'studio';
+    const mode = timeKey !== 'studio' && MODES[timeKey] ? timeKey : 'studio';
     const changed = mode !== this.mode;
     this.mode = mode;
     if (mode !== 'studio') this.syncSky();
@@ -427,7 +444,7 @@ export class Home {
     this.key.target.position.set(0, 0.05, 0);
     this.keyI = m.key.i; this.rim.intensity = m.fill.i;
     this.lensMat.uniforms.uSlats.value = outdoor ? 0 : 1;
-    this.lensMat.uniforms.uKeyColor.value.set(outdoor ? m.key.color : '#ffc78a');
+    this.lensMat.uniforms.uKeyColor.value.set(outdoor ? m.key.color : '#ecb795');
     this.hemi.color.set(m.hemi.sky); this.hemi.groundColor.set(m.hemi.ground); this.hemi.intensity = m.hemi.i;
     this.floor.material.color.set(m.floor.color); this.floor.material.roughness = m.floor.roughness;
     this.dustMat.uniforms.uColor.value.set(m.dust.color);
@@ -487,6 +504,7 @@ export class Home {
   resize() {
     this.pr = this.shared.resize();
     this.camera.aspect = innerWidth / innerHeight;
+    this.prints?.place();
   }
 
   /* ───── input (bound by the site, which routes pointer events here while home is active) ───── */
@@ -497,6 +515,8 @@ export class Home {
     this.raycaster.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), this.camera);
     return this.raycaster.intersectObject(this.lens, false).length > 0;
   }
+  /** Which print on the table is under the pointer (-1: none, or already zooming in). */
+  hitPrint(x, y) { return this.ready && this.z.target < 0.12 ? this.prints.hit(x, y, this.camera) : -1; }
   trigger() {
     if (this.entering) return;
     this.entering = true;
@@ -553,7 +573,11 @@ export class Home {
     // focus: on the body, then pulled onto the reflection inside the lens
     const toLens = this.camera.position.distanceTo(this.lensWorld);
     this.focusM = toLens + mix(0.045, VIRTUAL_DEPTH * 0.98, smooth(0.3, 0.85, z));
-    this.N = mix(11, 4.0, smooth(0.15, 0.9, z));
+    this.N = mix(14, 4.0, smooth(0.15, 0.9, z));
+    // a picked-up print takes the focus
+    if (z > 0.12) this.prints.hover = -1;
+    const print = this.prints.update(dt, this.camera, MODES[this.mode].glow);
+    this.focusM = mix(this.focusM, print.dist, print.up);
     this.focal = focal;
 
     // lens shader: camera and key light in the glass's own frame

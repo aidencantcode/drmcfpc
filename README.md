@@ -8,7 +8,7 @@ The content pages are Achievements, Gallery, Executive Panel, About and Contact.
 
 ## Pages and routes
 
-The site uses hash routes: `#/` (home), `#/viewfinder`, `#/achievements`, `#/gallery`, `#/panel`, `#/about` and `#/contact`. Any other route shows a 404 frame.
+The site uses hash routes: `#/` (home), `#/viewfinder`, `#/about` (with the fests; `#/achievements` still opens it), `#/gallery`, `#/panel` and `#/contact`. The palette follows the time of day picked in the viewfinder (`data-tod`, see the top of `css/site.css`). Any other route shows a 404 frame.
 - Both 3D scenes share one WebGL context. Only the visible one renders, and content pages pause WebGL entirely.
 - The viewfinder loads in the background while you are on the home page.
 - Moving between 3D scenes uses the iris shutter. While something loads, the loader shows a fun fact.

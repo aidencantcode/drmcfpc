@@ -1,14 +1,14 @@
 // Site shell: one WebGL context shared by the home camera and the viewfinder, a hash router with
 // shutter (iris) transitions, the fun-fact loader, the menu, and the content pages built from data.js.
 import * as THREE from 'three';
-import { loadSettings } from './config.js';
+import { loadSettings, TIMES } from './config.js';
 import { Post } from './post.js';
 import { detectTier, TIERS, Adaptive } from './quality.js';
 import { Iris } from './ui.js';
 import { shutterSound } from './capture.js';
 import { PerfMonitor, postTargets, sceneMemory } from './perf.js';
 import { CLUB, FACTS, FESTS, PANEL, GALLERY } from './data.js';
-import { renderPage, bindPageUI } from './pages.js';
+import { renderPage, bindPageUI, openBox, closeBox } from './pages.js';
 
 const $ = (id) => document.getElementById(id);
 const q = (s, r = document) => r.querySelector(s);
@@ -18,9 +18,20 @@ const PARAMS = new URLSearchParams(location.search);
 const MOBILE = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const ROUTES = { '': 'home', home: 'home', viewfinder: 'viewfinder', achievements: 'achievements', gallery: 'gallery', panel: 'panel', about: 'about', contact: 'contact' };
+const ROUTES = { '': 'home', home: 'home', viewfinder: 'viewfinder', achievements: 'about', gallery: 'gallery', panel: 'panel', about: 'about', contact: 'contact' };   // achievements: old links land on the fests
 const IS3D = (r) => r === 'home' || r === 'viewfinder';
-const TITLES = { home: '', viewfinder: 'Viewfinder', achievements: 'Achievements', gallery: 'Gallery', panel: 'Executive Panel', about: 'About', contact: 'Contact', 404: 'Out of focus' };
+const TITLES = { home: '', viewfinder: 'Viewfinder', gallery: 'Gallery', panel: 'Executive Panel', about: 'About', contact: 'Contact', 404: 'Out of focus' };
+
+/* ───────────────────────── time of day: one palette for the whole site ───────────────────────── */
+const TOD_KEY = 'fpc-tod';
+let tod = 'sunset';
+function setTod(k, save = true) {
+  if (!TIMES[k]) return;
+  tod = k;
+  document.documentElement.dataset.tod = k;       // css/site.css holds the palettes
+  q('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+  if (save) try { localStorage.setItem(TOD_KEY, k); } catch (e) { /* private mode */ }
+}
 
 /* ───────────────────────── shared WebGL ───────────────────────── */
 const canvas = $('gl');
@@ -30,11 +41,16 @@ renderer.info.autoReset = false;     // count a whole frame (the post chain rend
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const cfg = loadSettings();
+let storedTod = null;
+try { storedTod = localStorage.getItem(TOD_KEY); } catch (e) { /* private mode */ }
+cfg.time = [PARAMS.get('time'), storedTod, cfg.time].find((k) => TIMES[k]) || 'sunset';
+setTod(cfg.time, false);
 const qp = PARAMS.get('q');
 if (qp && TIERS[qp]) cfg.perf.quality = qp;
 const det = detectTier(renderer);
 const shared = {
   canvas, renderer, det, cfg,
+  onTime: setTod,                    // the viewfinder reports every change of light
   tier: TIERS[cfg.perf.quality === 'auto' ? det.tier : cfg.perf.quality],
   adaptive: new Adaptive(),
 };
@@ -78,6 +94,7 @@ function loadHome(progress) {
     await home.load('assets/models/canon-at1.glb', progress);
     home.onEnter = () => { if (state.route === 'home') navigate('viewfinder'); };
     perf.track(sceneMemory('home', () => home.scene));
+    home.prints.deal(GALLERY);
     home.resize();
     home.update(0);
     try { await renderer.compileAsync(home.scene, home.camera); } catch (e) { /* compile on first draw */ }
@@ -99,6 +116,13 @@ function loadApp(progress) {
     return app;
   })();
   return appLoading;
+}
+/** Every light but sunset shows the viewfinder's sky behind the camera, so the viewfinder must be up first. */
+async function homeSky() {
+  if (tod === 'sunset' || app?.ready) return;
+  loaderOn(true);
+  try { await loadApp((p) => setProgress(0.5 + p * 0.5)); } catch (e) { console.error(e); }
+  loaderOn(false);
 }
 function refreshReflection() {
   if (!home || !app?.ready) return;
@@ -141,6 +165,8 @@ function parseRoute() {
   const h = location.hash.replace(/^#\/?/, '').split(/[?#]/)[0].replace(/\/$/, '');
   return h in ROUTES ? ROUTES[h] : '404';
 }
+const wantsFests = () => /^#\/?achievements/.test(location.hash);
+function toFests() { $('fests')?.scrollIntoView({ block: 'start' }); }
 function navigate(r) {
   const hash = r === 'home' ? '#/' : `#/${r}`;
   if (location.hash !== hash) location.hash = hash; else go(r);
@@ -157,6 +183,7 @@ function show(route) {
     renderPage(route);
     const pg = q(`.page[data-page="${route}"]`);
     $('pages').scrollTop = 0;
+    if (wantsFests()) requestAnimationFrame(toFests);
     pg?.querySelector('h1')?.focus({ preventScroll: true });
   }
   if (prev === 'home' && route !== 'home') home?.leave();
@@ -165,7 +192,8 @@ function show(route) {
 
 async function go(route) {
   if (state.busy) { state.queued = route; return; }
-  if (route === state.route) return;
+  closeBox();
+  if (route === state.route) { if (wantsFests()) toFests(); return; }
   state.busy = true;
   document.body.classList.add('busy');
   closeMenu();
@@ -197,7 +225,8 @@ async function firstShow(route) {
   }
   loaderOn(true);
   if (route === 'home') {
-    await loadHome((p) => setProgress(p * 0.95));
+    await loadHome((p) => setProgress(p * (tod === 'sunset' ? 0.95 : 0.5)));
+    await homeSky();
     show('home'); home.enter(); home.z.jump(0);
     setProgress(1);
     await wait(250);
@@ -233,6 +262,7 @@ async function viewfinderToHome() {
   shutterSound(1 / 125);
   await irisTo(0, true);
   if (!home?.ready) { loaderOn(true); await loadHome(setProgress); loaderOn(false); }
+  home.prints.deal(GALLERY);
   refreshReflection();               // the lens now reflects the frame you were just looking at
   show('home');
   home.enter();
@@ -246,6 +276,7 @@ async function to3D(route, from) {
   else { iris.open.jump(0); iris.draw(0); document.body.classList.add('iris-shut'); }
   const need = route === 'home' ? !home?.ready : !app?.ready;
   if (need) { loaderOn(true); await (route === 'home' ? loadHome(setProgress) : loadApp(setProgress)); loaderOn(false); }
+  if (route === 'home') { await homeSky(); home.prints.deal(GALLERY); }
   show(route);
   if (route === 'home') { home.enter(); home.pullBack(); refreshReflection(); idle(() => loadApp()); }
   else app.enter();
@@ -290,7 +321,8 @@ function bindHomeInput() {
     }
     if (e.pointerType === 'mouse' || ptrs.size === 1) home.setParallax(e.clientX / innerWidth * 2 - 1, e.clientY / innerHeight * 2 - 1);
     const over = e.pointerType === 'mouse' && home.hitLens(e.clientX, e.clientY);
-    canvas.style.cursor = over ? 'zoom-in' : 'default';
+    if (e.pointerType === 'mouse') home.prints.hover = over ? -1 : home.hitPrint(e.clientX, e.clientY);
+    canvas.style.cursor = over ? 'zoom-in' : home.prints.hover >= 0 ? 'pointer' : 'default';
     $('lensTarget').classList.toggle('hover', over);
   });
   canvas.addEventListener('pointerdown', (e) => {
@@ -298,13 +330,25 @@ function bindHomeInput() {
     canvas.setPointerCapture(e.pointerId);
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     downAt = performance.now(); moved = 0;
+    if (e.pointerType !== 'mouse' && home && ptrs.size === 1) home.prints.hover = home.hitLens(e.clientX, e.clientY) ? -1 : home.hitPrint(e.clientX, e.clientY);   // a finger picks it up too
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); z0 = home?.z.target || 0; }
   });
   const up = (e) => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
-    if (state.route === 'home' && home && ptrs.size === 0 && moved < 10 && performance.now() - downAt < 450 && home.hitLens(e.clientX, e.clientY)) home.trigger();
+    if (state.route !== 'home' || !home || ptrs.size) return;
+    const tap = e.type === 'pointerup' && moved < 10 && performance.now() - downAt < 450;
+    if (tap && home.hitLens(e.clientX, e.clientY)) home.trigger();
+    else if (tap && home.hitPrint(e.clientX, e.clientY) >= 0) openPrint(home.prints.hover = home.hitPrint(e.clientX, e.clientY), e.pointerType === 'mouse' ? 0 : 320);
+    else if (e.pointerType !== 'mouse') home.prints.hover = -1;
   };
+  // let a finger-tapped print rise into view before the photo opens
+  const openPrint = async (i, delay) => {
+    if (delay) await wait(delay);
+    if (state.route === 'home' && !state.busy) openBox(home.prints.shown, i, true);
+    if (delay) home.prints.hover = -1;
+  };
+  canvas.addEventListener('pointerleave', () => { if (home?.prints && !ptrs.size) home.prints.hover = -1; });
   canvas.addEventListener('pointerup', up);
   canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', (e) => {
@@ -315,7 +359,7 @@ function bindHomeInput() {
     home.zoomBy(d);
   }, { passive: false });
   addEventListener('keydown', (e) => {
-    if (state.route !== 'home' || !home || e.target.closest('input,textarea')) return;
+    if (state.route !== 'home' || !home || e.target.closest('input,textarea,a,button') || $('lbox').classList.contains('show') || document.body.classList.contains('menu-open')) return;
     if (e.key === 'Enter') home.trigger();
     else if (e.key === 'ArrowUp' || e.key === '+' || e.key === '=') home.zoomBy(0.12);
     else if (e.key === 'ArrowDown' || e.key === '-') home.zoomBy(-0.12);
@@ -361,7 +405,7 @@ function buildGrain() {
 
 /* ───────────────────────── frame loop ───────────────────────── */
 let last = performance.now();
-const lensEl = $('lensTarget'), zoomEl = $('homeZoom'), focusEl = $('homeFocus');
+const lensEl = $('lensTarget'), zoomEl = $('homeZoom'), focusEl = $('homeFocus'), tagEl = $('printTag'), tagText = q('#printTag span');
 function loop(t) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (t - last) / 1000);
@@ -383,6 +427,13 @@ function loop(t) {
     zoomEl.style.setProperty('--z', Math.min(1, z).toFixed(3));
     focusEl.textContent = home.focusM < 1 ? `${(home.focusM * 100).toFixed(0)} cm` : `${home.focusM.toFixed(2)} m`;
     document.body.style.setProperty('--homeZ', Math.min(1, z).toFixed(3));
+    const tag = home.prints.labelAt(home.camera);
+    tagEl.classList.toggle('on', !!tag);
+    if (tag) {
+      tagEl.style.transform = `translate(${tag.x}px, ${tag.y}px)`;
+      const label = home.prints.photos[home.prints.hover]?.title || 'Open photo';
+      if (tagText.textContent !== label) tagText.textContent = label;
+    }
   } else if (r === 'viewfinder' && app?.ready && app.active) {
     app.frame(dt);
   }

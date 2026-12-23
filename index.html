@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0c0a08" />
+  <meta name="theme-color" content="#110703" />
   <title>DRMC Film and Photography Club · Home of Creatives</title>
   <meta name="description" content="DRMC Film and Photography Club (DRMCFPC), the photography and filmmaking club of Dhaka Residential Model College. National fests since 2014, exhibitions, workshops and the Home of Creatives." />
   <meta name="keywords" content="DRMC, DRMCFPC, Dhaka Residential Model College, photography club, film club, Dhaka, national photography fest" />
@@ -19,8 +19,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="preload" href="assets/models/canon-at1.glb" as="fetch" crossorigin />
+  <script>try { document.documentElement.dataset.tod = new URLSearchParams(location.search).get("time") || localStorage.getItem("fpc-tod") || "sunset"; } catch (e) {}</script>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/site.css" />
   <script type="importmap">
@@ -129,9 +130,14 @@
       <p class="home-tag">Home of Creatives.</p>
       <div class="home-cta">
         <button class="btn" data-go="viewfinder">Look through the lens <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
-        <a class="btn ghost" href="#/achievements">Our fests</a>
+        <a class="btn ghost" href="#/about">About</a>
       </div>
     </div>
+    <div class="rail" aria-hidden="true"><div class="rail-track">
+      <div class="rail-set"><span>DRMC</span><span>Film &amp; Photography Club</span><i class="logo logo-mark"></i><span class="o">Home of Creatives</span><span>Since 2014</span><i class="logo logo-mark"></i></div>
+      <div class="rail-set"><span>DRMC</span><span>Film &amp; Photography Club</span><i class="logo logo-mark"></i><span class="o">Home of Creatives</span><span>Since 2014</span><i class="logo logo-mark"></i></div>
+    </div></div>
+    <div class="print-tag" id="printTag" aria-hidden="true"><span></span></div>
     <div class="lens-target" id="lensTarget" aria-hidden="true"><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i><span>Look through</span></div>
     <div class="home-zoom" id="homeZoom" aria-hidden="true">
       <span class="hz-label">Focus</span>
@@ -140,14 +146,13 @@
       <span class="hz-inf">∞ · lens</span>
     </div>
     <p class="home-hint"><b>Scroll</b> or <b>pinch</b> to pull focus into the lens</p>
-    <div class="home-exif" aria-hidden="true"><span>AT-1</span><span>50mm ƒ1.8</span><span>1/60</span><span>ISO 400</span></div>
   </section>
 
   <!-- ───────── site bar (home + pages) ───────── -->
   <header class="site-bar" id="siteBar">
     <a class="site-logo" href="#/" aria-label="DRMC Film and Photography Club, home"><i class="logo logo-horizontal" aria-hidden="true"></i></a>
     <nav class="site-links" aria-label="Quick links">
-      <a href="#/achievements" data-nav="achievements">Achievements</a>
+      <a href="#/about" data-nav="about">About</a>
       <a href="#/gallery" data-nav="gallery">Gallery</a>
       <a href="#/panel" data-nav="panel">Panel</a>
       <a href="#/contact" data-nav="contact">Contact</a>
@@ -157,7 +162,6 @@
 
   <!-- ───────── pages ───────── -->
   <main class="pages" id="pages" tabindex="-1">
-    <section class="page" data-page="achievements" aria-label="Achievements"></section>
     <section class="page" data-page="gallery" aria-label="Gallery"></section>
     <section class="page" data-page="panel" aria-label="Executive panel"></section>
     <section class="page" data-page="about" aria-label="About"></section>
@@ -171,11 +175,10 @@
       <ol class="menu-links">
         <li><a href="#/" data-nav="home"><span class="mn">01</span>Home</a></li>
         <li><a href="#/viewfinder" data-nav="viewfinder"><span class="mn">02</span>Viewfinder</a></li>
-        <li><a href="#/achievements" data-nav="achievements"><span class="mn">03</span>Achievements</a></li>
+        <li><a href="#/about" data-nav="about"><span class="mn">03</span>About</a></li>
         <li><a href="#/gallery" data-nav="gallery"><span class="mn">04</span>Gallery</a></li>
         <li><a href="#/panel" data-nav="panel"><span class="mn">05</span>Executive Panel</a></li>
-        <li><a href="#/about" data-nav="about"><span class="mn">06</span>About</a></li>
-        <li><a href="#/contact" data-nav="contact"><span class="mn">07</span>Contact</a></li>
+        <li><a href="#/contact" data-nav="contact"><span class="mn">06</span>Contact</a></li>
       </ol>
       <aside class="menu-side">
         <i class="logo logo-stacked menu-logo" aria-hidden="true"></i>
@@ -194,6 +197,7 @@
   <div class="lbox" id="lbox" aria-hidden="true" role="dialog" aria-label="Photo viewer">
     <figure class="lbox-frame"><img id="lboxImg" alt="" /><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i></figure>
     <p class="lbox-cap" id="lboxCap"></p>
+    <a class="btn lbox-more" id="lboxMore" href="#/gallery">More photos <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <button class="lbox-btn lbox-prev" id="lboxPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="lbox-btn lbox-next" id="lboxNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     <button class="lbox-btn lbox-close" id="lboxClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>

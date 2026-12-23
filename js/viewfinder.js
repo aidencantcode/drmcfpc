@@ -176,6 +176,7 @@ export class App {
     const preset = TIMES[k]; if (!preset) return;
     if (!fromLapse && this.lapse.on) this.toggleLapse(false);
     this.cfg.time = k;
+    this.shared.onTime?.(k);
     this.ui.setTime(k);
     if (!instant) this.ui.toast(preset.label);
     const from = {}, to = {};

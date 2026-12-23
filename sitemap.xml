@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Replace https://example.org/ with the site's real address once it is hosted. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://example.org/</loc><priority>1.0</priority></url>
+  <url><loc>https://aidencantcode.github.io/drmcfpc/</loc><priority>1.0</priority></url>
 </urlset>

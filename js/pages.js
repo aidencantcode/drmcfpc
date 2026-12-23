@@ -7,7 +7,7 @@ const qa = (s, r = document) => [...r.querySelectorAll(s)];
 // absolute: a relative url() inside a CSS variable resolves against the stylesheet, not the page
 const abs = (u) => new URL(u, location.href).href;
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const ORDER = ['home', 'viewfinder', 'achievements', 'gallery', 'panel', 'about', 'contact'];
+const ORDER = ['home', 'viewfinder', 'about', 'gallery', 'panel', 'contact'];
 const EXPO = [['2.8', '125'], ['4', '250'], ['2', '60'], ['5.6', '500'], ['1.8', '30'], ['8', '1000'], ['2.8', '250'], ['4', '60'], ['11', '500']];
 const ord = (n) => n + ([11, 12, 13].includes(n % 100) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
 const built = new Set();
@@ -39,7 +39,7 @@ function footer() {
   return `<footer class="foot">
     <div class="foot-brand"><i class="logo logo-stacked" role="img" aria-label="${esc(CLUB.short)} logo"></i><p>${esc(CLUB.tagline)}.<br/>Since ${CLUB.founded}.</p></div>
     <nav class="foot-nav" aria-label="Footer">
-      <a href="#/">Home</a><a href="#/viewfinder">Viewfinder</a><a href="#/achievements">Achievements</a><a href="#/gallery">Gallery</a><a href="#/panel">Executive Panel</a><a href="#/about">About</a><a href="#/contact">Contact</a>
+      <a href="#/">Home</a><a href="#/viewfinder">Viewfinder</a><a href="#/about">About</a><a href="#/gallery">Gallery</a><a href="#/panel">Executive Panel</a><a href="#/contact">Contact</a>
     </nav>
     <div class="foot-contact">
       ${Object.entries(s).map(([k, v]) => `<a href="${esc(v.url)}" ${k !== 'email' ? 'target="_blank" rel="noopener"' : ''} class="foot-social">${ICONS[k]}<span>${esc(v.handle)}</span></a>`).join('')}
@@ -52,7 +52,7 @@ function footer() {
   </footer>`;
 }
 
-/* ───────────────────────── achievements ───────────────────────── */
+/* ───────────────────────── fests (part of About) ───────────────────────── */
 function festImprint(f) {
   const m = /(\d{1,2})[–\s-]*(?:\d{1,2}\s)?(January|February|March|April|May|June|July|August|September|October|November|December)/.exec(f.dates || '');
   const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -64,12 +64,10 @@ function festFigure(f, i) {
   const [n, s] = EXPO[i % EXPO.length];
   const data = `<figcaption class="vf-data"><span>FRAME ${String(f.n).padStart(2, '0')}</span><span>ƒ${n} · 1/${s} · ISO 400</span><span class="imprint">${festImprint(f)}</span></figcaption>`;
   if (!f.poster) return `<figure class="vf-frame blank">${corners}<div class="blank-in"><i class="logo logo-mark"></i><span>No negative archived</span></div>${data}</figure>`;
-  return `<figure class="vf-frame halate" style="--img:url('${esc(abs(f.poster))}')"><button class="poster-open" data-poster="${esc(f.poster)}" data-title="${esc(f.title)}" aria-label="Open the ${esc(f.title)} poster">
+  return `<figure class="vf-frame"><button class="poster-open" data-poster="${esc(f.poster)}" data-title="${esc(f.title)}" aria-label="Open the ${esc(f.title)} poster">
       <img src="${esc(f.poster)}" alt="Poster: ${esc(f.title)}" loading="lazy" decoding="async"/></button>${corners}<i class="af" aria-hidden="true"></i>${data}</figure>`;
 }
-function achievements() {
-  const fests = FESTS.length;
-  const maxEvents = 32;
+function fests() {
   const strip = FESTS.map((f) => `<a class="strip-frame${f.poster ? '' : ' blank'}" href="#fest-${f.year}" data-scroll="fest-${f.year}" style="${f.poster ? `--img:url('${esc(abs(f.poster))}')` : ''}">
       <span class="strip-n">${String(f.n).padStart(2, '0')}A</span><span class="strip-y">${f.year}</span></a>`).join('');
   const items = FESTS.map((f, i) => `
@@ -86,17 +84,9 @@ function achievements() {
           <ul>${s.items.map(([k, v]) => `<li><b>${esc(k)}.</b> ${esc(v)}</li>`).join('')}</ul></details>`).join('')}
       </div>
     </article>`).join('');
-  return head('achievements', 'Ten years of <em>national fests</em>.',
-    'From a single campus fest in 2014 to the “Home of Creatives” in 2024: every national fest the club has run at Dhaka Residential Model College.',
-    `<dl class="stats">
-      <div><dt>${CLUB.founded}</dt><dd>founded</dd></div>
-      <div><dt>${fests}</dt><dd>national fests</dd></div>
-      <div><dt>${maxEvents}</dt><dd>events in one fest (2019)</dd></div>
-      <div><dt>1</dt><dd>fest that went fully online (2020)</dd></div>
-    </dl>`) +
-    `<nav class="strip" aria-label="Jump to a fest"><div class="strip-track">${strip}</div></nav>
-    <div class="fests">${items}</div>
-    <p class="hint-line">Tip: tap a poster to see it full frame.</p>`;
+  return `<section class="fest-part" id="fests"><h2 class="sec-h">Our <em>fests</em></h2>
+    <nav class="strip" aria-label="Jump to a fest"><div class="strip-track">${strip}</div></nav>
+    <div class="fests">${items}</div></section>`;
 }
 
 /* ───────────────────────── gallery ───────────────────────── */
@@ -106,7 +96,7 @@ function gallery() {
   return head('gallery', 'The <em>gallery</em>.', `${GALLERY.length} frames by the club’s photographers: sports days, festivals, workshops, screenings and the campus from above.`) +
     `<div class="chips" role="tablist" aria-label="Filter">${cats.map((c, i) => `<button role="tab" aria-selected="${i === 0}" data-cat="${esc(c)}" class="${i === 0 ? 'on' : ''}">${esc(c)}<sup>${count(c)}</sup></button>`).join('')}</div>
     <div class="masonry">${GALLERY.map((g, i) => `<figure class="shot" data-cat="${esc(g.cat)}">
-        <button class="shot-open halate" style="--img:url('${esc(abs(g.thumb || g.src))}')" data-i="${i}" aria-label="Open ${esc(g.title)}"><img src="${esc(g.thumb || g.src)}" ${g.w ? `width="${g.w}" height="${g.h}"` : ''} alt="${esc(g.title)}" loading="lazy" decoding="async"/></button>
+        <button class="shot-open" data-i="${i}" aria-label="Open ${esc(g.title)}"><img src="${esc(g.thumb || g.src)}" ${g.w ? `width="${g.w}" height="${g.h}"` : ''} alt="${esc(g.title)}" loading="lazy" decoding="async"/></button>
         ${corners}
         <figcaption><b>${esc(g.title)}</b><span>${esc(g.by)} · ${esc(g.exif)}</span></figcaption></figure>`).join('')}</div>`;
 }
@@ -114,7 +104,7 @@ function gallery() {
 /* ───────────────────────── executive panel ───────────────────────── */
 function panel() {
   const m = PANEL.current.members.map((p, i) => `<article class="member">
-      <div class="portrait${p.photo ? ' halate' : ''}" ${p.photo ? `style="--img:url('${esc(abs(p.photo))}')"` : ''}>
+      <div class="portrait">
         ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy"/>` : `<div class="empty"><i class="logo logo-mark"></i><span>Photo soon</span></div>`}
         ${corners}<span class="fno">${String(i + 1).padStart(2, '0')}</span>
       </div>
@@ -150,9 +140,16 @@ function about() {
     ['2023', 'The 7th National Photography Fest, the biggest in club history. “Film” joins the name: DRMCFPC.'],
     ['2024', 'The 8th National Film & Photography Fest, “Home of Creatives”.'],
   ];
-  return head('about', 'We draw <em>with light</em>.', `${esc(CLUB.name)} is the photography and filmmaking club of ${esc(CLUB.college)}, Dhaka. Since ${CLUB.founded} we have taught, exhibited and celebrated the craft, and turned a campus hobby into a launchpad for careers.`) +
+  return head('about', 'We draw <em>with light</em>.', `${esc(CLUB.name)} is the photography and filmmaking club of ${esc(CLUB.college)}, Dhaka. Since ${CLUB.founded} we have taught, exhibited and celebrated the craft, and turned a campus hobby into a launchpad for careers.`,
+    `<dl class="stats">
+      <div><dt>${CLUB.founded}</dt><dd>founded</dd></div>
+      <div><dt>${FESTS.length}</dt><dd>national fests</dd></div>
+      <div><dt>32</dt><dd>events in one fest (2019)</dd></div>
+      <div><dt>1</dt><dd>fest that went fully online (2020)</dd></div>
+    </dl>`) +
     `<section class="pillars">${pillars.map(([h, p], i) => `<article><span class="pn">${String(i + 1).padStart(2, '0')}</span><h2>${h}</h2><p>${p}</p></article>`).join('')}</section>
      <section class="story"><h2 class="sec-h">Our <em>story</em></h2><ol>${story.map(([y, t]) => `<li><span class="y">${y}</span><p>${t}</p></li>`).join('')}</ol></section>
+     ${fests()}
      <section class="join"><div><h2 class="sec-h">Join the <em>club</em></h2>
        <p>Membership is open to students of Dhaka Residential Model College. Bring a camera or just a phone: what matters is the eye. Message us on Instagram, Facebook or WhatsApp and we will tell you when the next intake opens.</p></div>
        <div class="join-cta"><a class="btn" href="#/contact">Get in touch ${ICONS.arrow}</a><a class="btn ghost" href="#/viewfinder">Try the viewfinder</a></div></section>
@@ -187,7 +184,7 @@ function notFound() {
     <p><a class="btn" href="#/">Back to the camera ${ICONS.arrow}</a></p></header>`;
 }
 
-const BUILDERS = { achievements, gallery, panel, about, contact, 404: notFound };
+const BUILDERS = { gallery, panel, about, contact, 404: notFound };
 
 export function renderPage(route) {
   const el = document.querySelector(`.page[data-page="${route}"]`);
@@ -208,7 +205,7 @@ function wire(route, el) {
       for (const f of qa('.shot', el)) f.hidden = !(c.dataset.cat === 'All' || f.dataset.cat === c.dataset.cat);
     });
   }
-  if (route === 'achievements') {
+  if (route === 'about') {
     for (const a of qa('[data-scroll]', el)) a.addEventListener('click', (e) => {
       e.preventDefault();
       document.getElementById(a.dataset.scroll)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -237,8 +234,10 @@ function wire(route, el) {
 
 /* ───────────────────────── lightbox ───────────────────────── */
 let box = { list: [], i: 0 };
-function openBox(list, i) {
-  box = { list, i };
+/** `fromHome`: opened from the prints on the home table. Tapping the photo again (or "More photos") goes on to the gallery. */
+export function openBox(list, i, fromHome = false) {
+  box = { list, i, fromHome };
+  $('lbox').classList.toggle('from-home', fromHome);
   drawBox();
   $('lbox').classList.add('show');
   $('lbox').setAttribute('aria-hidden', 'false');
@@ -253,12 +252,13 @@ function drawBox() {
   $('lboxCap').innerHTML = `<b>${esc(it.title)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ''}<em>${String(box.i + 1).padStart(2, '0')} / ${String(box.list.length).padStart(2, '0')}</em>`;
   $('lbox').classList.toggle('single', box.list.length < 2);
 }
-function closeBox() { $('lbox').classList.remove('show'); $('lbox').setAttribute('aria-hidden', 'true'); }
+export function closeBox() { $('lbox').classList.remove('show'); $('lbox').setAttribute('aria-hidden', 'true'); }
 function step(d) { if (box.list.length < 2) return; box.i = (box.i + d + box.list.length) % box.list.length; drawBox(); }
 
 export function bindPageUI(c) {
   ctx = c;
   $('lboxClose').addEventListener('click', closeBox);
+  $('lboxImg').addEventListener('click', () => { if (box.fromHome) ctx.navigate('gallery'); });
   $('lboxPrev').addEventListener('click', () => step(-1));
   $('lboxNext').addEventListener('click', () => step(1));
   $('lbox').addEventListener('click', (e) => { if (e.target.id === 'lbox') closeBox(); });
