@@ -54,7 +54,7 @@ export function makePrint(sourceCanvas, info) {
   g.textBaseline = 'middle';
   const yTop = is35 ? by * 0.72 : by * 0.5, yBot = c.height - (is35 ? by * 0.72 : by * 0.5);
   g.textAlign = 'left';
-  g.fillText(`FILM & PHOTOGRAPHY CLUB   ${info.stock}`, bx, yTop);
+  g.fillText(`DRMC FILM & PHOTOGRAPHY CLUB   ${info.stock}`, bx, yTop);
   g.textAlign = 'right';
   g.fillText(`▸ ${info.frame}   ${info.frame}A`, c.width - bx, yTop);
   g.textAlign = 'left';

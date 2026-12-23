@@ -3,6 +3,7 @@
 !/.gitignore
 !/.nojekyll
 !/index.html
+!/sw.js
 !/manifest.webmanifest
 !/robots.txt
 !/sitemap.xml

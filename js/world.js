@@ -323,7 +323,7 @@ export class World {
       u.uColor.value.set(color); u.uGlow.value = glow;
     };
     set(this.fireflies, nt.fireflies, nt.fireflyColor, nt.fireflyGlow, nt.fireflySize);
-    this.fireflies.geometry.setDrawRange(0, Math.min(400, Math.round(nt.fireflyCount * (this.tier.name === 'low' ? 0.5 : 1))));
+    this.fireflies.geometry.setDrawRange(0, Math.min(400, Math.round(nt.fireflyCount * (/low|min/.test(this.tier.name) ? 0.5 : 1))));
     set(this.lamps, nt.lamps, nt.lampColor, nt.lampGlow);
     set(this.village, nt.lamps, nt.lampColor, nt.villageGlow);
     set(this.stars, nt.stars * (1 - cfg.clouds.opacity * cfg.clouds.cover * 0.6), '#dfe8ff', nt.starGlow);

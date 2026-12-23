@@ -60,15 +60,33 @@ function festImprint(f) {
   const dd = m ? String(m[1]).padStart(2, '0') : '··';
   return `’${String(f.year).slice(2)} ${mm} ${dd}`;
 }
+/** Random gallery photos (landscape), never the same one twice on a page. */
+const used = new Set();
+function pickPhotos(n, cats) {
+  const pool = GALLERY.filter((g) => g.w > g.h && !used.has(g) && (!cats || cats.includes(g.cat))).sort(() => Math.random() - 0.5).slice(0, n);
+  pool.forEach((g) => used.add(g));
+  return pool;
+}
+/** A fest without a poster borrows a photo from the gallery, and says so. */
+const stand = new Map();
+function standIn(f) {
+  if (!stand.has(f.year)) stand.set(f.year, pickPhotos(1, ['Stage & Culture', 'Workshops', 'Screenings'])[0]);
+  return stand.get(f.year);
+}
 function festFigure(f, i) {
   const [n, s] = EXPO[i % EXPO.length];
   const data = `<figcaption class="vf-data"><span>FRAME ${String(f.n).padStart(2, '0')}</span><span>ƒ${n} · 1/${s} · ISO 400</span><span class="imprint">${festImprint(f)}</span></figcaption>`;
-  if (!f.poster) return `<figure class="vf-frame blank">${corners}<div class="blank-in"><i class="logo logo-mark"></i><span>No negative archived</span></div>${data}</figure>`;
+  if (!f.poster) {
+    const g = standIn(f);
+    return `<figure class="vf-frame"><button class="poster-open" data-poster="${esc(g.src)}" data-title="${esc(g.title)}" aria-label="Open the photo ${esc(g.title)}">
+      <img src="${esc(g.src)}" width="${g.w}" height="${g.h}" alt="${esc(g.title)}" loading="lazy" decoding="async"/></button>${corners}<i class="af" aria-hidden="true"></i>
+      <figcaption class="vf-data"><span>FRAME ${String(f.n).padStart(2, '0')}</span><span>From our gallery</span><span class="imprint">${esc(g.title)}</span></figcaption></figure>`;
+  }
   return `<figure class="vf-frame"><button class="poster-open" data-poster="${esc(f.poster)}" data-title="${esc(f.title)}" aria-label="Open the ${esc(f.title)} poster">
       <img src="${esc(f.poster)}" alt="Poster: ${esc(f.title)}" loading="lazy" decoding="async"/></button>${corners}<i class="af" aria-hidden="true"></i>${data}</figure>`;
 }
 function fests() {
-  const strip = FESTS.map((f) => `<a class="strip-frame${f.poster ? '' : ' blank'}" href="#fest-${f.year}" data-scroll="fest-${f.year}" style="${f.poster ? `--img:url('${esc(abs(f.poster))}')` : ''}">
+  const strip = FESTS.map((f) => `<a class="strip-frame" href="#fest-${f.year}" data-scroll="fest-${f.year}" style="--img:url('${esc(abs(f.poster || standIn(f).thumb))}')">
       <span class="strip-n">${String(f.n).padStart(2, '0')}A</span><span class="strip-y">${f.year}</span></a>`).join('');
   const items = FESTS.map((f, i) => `
     <article class="fest${i % 2 ? ' alt' : ''}" id="fest-${f.year}">
@@ -140,7 +158,8 @@ function about() {
     ['2023', 'The 7th National Photography Fest, the biggest in club history. “Film” joins the name: DRMCFPC.'],
     ['2024', 'The 8th National Film & Photography Fest, “Home of Creatives”.'],
   ];
-  return head('about', 'We draw <em>with light</em>.', `${esc(CLUB.name)} is the photography and filmmaking club of ${esc(CLUB.college)}, Dhaka. Since ${CLUB.founded} we have taught, exhibited and celebrated the craft, and turned a campus hobby into a launchpad for careers.`,
+  const side = pickPhotos(4).map((g, i) => `<img src="${esc(g.src)}" alt="" style="--i:${i}" ${i ? 'loading="lazy"' : ''} decoding="async"/>`).join('');
+  return `<a class="to-gallery" href="#/gallery" aria-label="View the gallery"><span class="tg-pics" aria-hidden="true">${side}</span><span class="tg-label">View gallery ${ICONS.arrow}</span></a>` + head('about', 'We draw <em>with light</em>.', `${esc(CLUB.name)} is the photography and filmmaking club of ${esc(CLUB.college)}, Dhaka. Since ${CLUB.founded} we have taught, exhibited and celebrated the craft, and turned a campus hobby into a launchpad for careers.`,
     `<dl class="stats">
       <div><dt>${CLUB.founded}</dt><dd>founded</dd></div>
       <div><dt>${FESTS.length}</dt><dd>national fests</dd></div>

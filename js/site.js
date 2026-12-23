@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { loadSettings, TIMES } from './config.js';
 import { Post } from './post.js';
-import { detectTier, TIERS, Adaptive } from './quality.js';
+import { detectTier, lowerTier, TIERS, Adaptive } from './quality.js';
 import { Iris } from './ui.js';
 import { shutterSound } from './capture.js';
 import { PerfMonitor, postTargets, sceneMemory } from './perf.js';
@@ -54,11 +54,27 @@ const shared = {
   tier: TIERS[cfg.perf.quality === 'auto' ? det.tier : cfg.perf.quality],
   adaptive: new Adaptive(),
 };
+/** Entry-level devices (or data saver): the viewfinder is only fetched in the background, and built when it is opened. */
+const light = () => /low|min/.test(shared.tier.name) || !!navigator.connection?.saveData;
+if (light()) renderer.shadowMap.type = THREE.PCFShadowMap;
+/** Feed a frame time: trims the resolution first, then steps down a quality tier if that isn't enough. */
+shared.tune = (ms) => {
+  const view = () => (state.route === 'viewfinder' ? app : home);
+  if (shared.adaptive.push(ms)) { view()?.resize(); return; }
+  if (!shared.adaptive.spent) return;
+  const next = cfg.perf.quality === 'auto' ? lowerTier(shared.tier.name) : null;
+  if (!next) { shared.adaptive.spent = false; return; }
+  shared.tier = TIERS[next]; shared.det.tier = next;
+  if (app) app.tier = shared.tier;
+  shared.adaptive.reset(0.8);
+  shared.post.setTier(shared.tier);
+  view()?.resize();
+};
 shared.post = new Post(renderer, shared.tier);
-shared.resize = () => {
+shared.resize = (share = 1) => {
   const cssW = innerWidth, cssH = innerHeight;
   let pr = Math.min(devicePixelRatio || 1, shared.tier.maxDpr);
-  const budget = shared.tier.pixels * cfg.perf.renderScale * (cfg.perf.adaptive ? shared.adaptive.scale : 1);
+  const budget = shared.tier.pixels * share * cfg.perf.renderScale * (cfg.perf.adaptive ? shared.adaptive.scale : 1);
   if (cssW * cssH * pr * pr > budget) pr = Math.sqrt(budget / (cssW * cssH));
   renderer.setPixelRatio(pr);
   renderer.setSize(cssW, cssH, false);
@@ -75,10 +91,11 @@ const perf = new PerfMonitor(renderer, { mobile: MOBILE });
 perf.track(postTargets(shared.post));
 perf.track(() => [{ label: 'reflection', bytes: shared.scratchRT.width * shared.scratchRT.height * 4 }]);
 perf.onBudget((s, over) => {
+  if (over.every((o) => o.startsWith('p95'))) return;     // speed is shared.tune's job
   // shed pixels first; memory is mostly render targets, which scale with the pixel count
   if (cfg.perf.renderScale > 0.55) {
     cfg.perf.renderScale = Math.max(0.55, cfg.perf.renderScale * 0.85);
-    shared.resize();
+    (state.route === 'viewfinder' ? app : home)?.resize();
     console.warn(`[perf] render scale → ${cfg.perf.renderScale.toFixed(2)} (${over.join('; ')})`);
   }
 });
@@ -91,7 +108,9 @@ function loadHome(progress) {
   homeLoading = (async () => {
     const { Home } = await import('./home.js');
     home = new Home(shared);
-    await home.load('assets/models/canon-at1.glb', progress);
+    // a baked sunset frame, so the lens has its reflection before (or without) the viewfinder being loaded
+    const [baked] = await Promise.all([new THREE.TextureLoader().loadAsync('assets/reflect-sunset.webp').catch(() => null), home.load('assets/models/canon-at1.glb', progress)]);
+    if (baked) { baked.generateMipmaps = false; baked.minFilter = THREE.LinearFilter; home.setReflection(baked, baked.image.width / baked.image.height); }
     home.onEnter = () => { if (state.route === 'home') navigate('viewfinder'); };
     perf.track(sceneMemory('home', () => home.scene));
     home.prints.deal(GALLERY);
@@ -116,6 +135,13 @@ function loadApp(progress) {
     return app;
   })();
   return appLoading;
+}
+/** Get the viewfinder ready behind the home page: fully on capable devices, only its files on light ones. */
+function warmApp() {
+  if (!light()) return loadApp();
+  if (navigator.connection?.saveData) return;
+  import('./viewfinder.js').catch(() => {});
+  fetch(shared.tier.model).catch(() => {});
 }
 /** Every light but sunset shows the viewfinder's sky behind the camera, so the viewfinder must be up first. */
 async function homeSky() {
@@ -233,14 +259,14 @@ async function firstShow(route) {
     loaderOn(false);
     intro.classList.add('done');
     irisTo(1);
-    idle(() => loadApp());          // the viewfinder loads behind the home page
+    idle(warmApp);          // the viewfinder loads behind the home page
   } else {
     await loadApp((p) => setProgress(p));
     show('viewfinder'); app.enter();
     loaderOn(false);
     intro.classList.add('done');
     await irisTo(1);
-    idle(() => loadHome());
+    if (!light()) idle(() => loadHome());
   }
 }
 
@@ -278,7 +304,7 @@ async function to3D(route, from) {
   if (need) { loaderOn(true); await (route === 'home' ? loadHome(setProgress) : loadApp(setProgress)); loaderOn(false); }
   if (route === 'home') { await homeSky(); home.prints.deal(GALLERY); }
   show(route);
-  if (route === 'home') { home.enter(); home.pullBack(); refreshReflection(); idle(() => loadApp()); }
+  if (route === 'home') { home.enter(); home.pullBack(); refreshReflection(); idle(warmApp); }
   else app.enter();
   await wait(60);
   await irisTo(1);
@@ -404,29 +430,52 @@ function buildGrain() {
 }
 
 /* ───────────────────────── frame loop ───────────────────────── */
-let last = performance.now();
-const lensEl = $('lensTarget'), zoomEl = $('homeZoom'), focusEl = $('homeFocus'), tagEl = $('printTag'), tagText = q('#printTag span');
+// Full speed only while something moves; at rest 30 fps carries the grain, dust and sea at a fraction of the power.
+// Nothing renders behind the open menu or a photo.
+let last = performance.now(), lastRaf = last, drew = false, coveredAt = 0;
+const cache = {};
+const once = (k, v, fn) => { if (cache[k] !== v) { cache[k] = v; fn(v); } };      // touch the DOM only when a value changes
+function covered(t) {
+  if (!document.body.classList.contains('menu-open') && !$('lbox').classList.contains('show')) { coveredAt = 0; return false; }
+  coveredAt ||= t;
+  return t - coveredAt > 950;
+}
+const homeEl = $('home'), lensEl = $('lensTarget'), zoomEl = $('homeZoom'), focusEl = $('homeFocus'), tagEl = $('printTag'), tagText = q('#printTag span');
 function loop(t) {
   requestAnimationFrame(loop);
+  const raf = t - lastRaf;
+  lastRaf = t;
+  if (iris.update(Math.min(0.05, raf / 1000))) iris.draw(Math.max(0, iris.open.value));
+  const r = state.route;
+  if (document.hidden || !IS3D(r)) { last = t; return; }
+  // the gap after a drawn frame shows its real cost, whatever rate we choose to draw at
+  if (drew) {
+    perf.frame(raf);
+    if (r === 'home' && home?.active && cfg.perf.adaptive && !state.busy) shared.tune(raf);
+  }
+  drew = false;
+  if (covered(t)) { last = t; return; }
+  const scene = r === 'home' ? home : app;
+  if (!state.busy && scene?.ready && !scene.lively && t - last < (shared.tier.name === 'min' ? 40 : 29)) return;
   const dt = Math.min(0.05, (t - last) / 1000);
   last = t;
+  drew = true;
   const t0 = performance.now();
   renderer.info.reset();
-  if (iris.update(dt)) iris.draw(Math.max(0, iris.open.value));
-  const r = state.route;
-  if (document.hidden) return;
   if (r === 'home' && home?.ready && home.active) {
     const z = home.update(dt);
     home.render(null);
     // the camera hints: brackets that track the lens, and a focus scale on the side
     const s = home.screenOfLens();
-    const size = Math.max(54, s.r * 2.6);
+    const size = Math.round(Math.max(54, s.r * 2.6));
     lensEl.style.transform = `translate(${s.x - size / 2}px, ${s.y - size / 2}px)`;
-    lensEl.style.width = lensEl.style.height = `${size}px`;
-    lensEl.style.opacity = String(Math.max(0, 1 - z * 1.4));
-    zoomEl.style.setProperty('--z', Math.min(1, z).toFixed(3));
-    focusEl.textContent = home.focusM < 1 ? `${(home.focusM * 100).toFixed(0)} cm` : `${home.focusM.toFixed(2)} m`;
-    document.body.style.setProperty('--homeZ', Math.min(1, z).toFixed(3));
+    once('size', size, () => { lensEl.style.width = lensEl.style.height = `${size}px`; });
+    once('focus', home.focusM < 1 ? `${(home.focusM * 100).toFixed(0)} cm` : `${home.focusM.toFixed(2)} m`, (v) => { focusEl.textContent = v; });
+    once('z', Math.min(1, z).toFixed(3), (v) => {
+      lensEl.style.opacity = String(Math.max(0, 1 - z * 1.4));
+      zoomEl.style.setProperty('--z', v);
+      homeEl.style.setProperty('--homeZ', v);
+    });
     const tag = home.prints.labelAt(home.camera);
     tagEl.classList.toggle('on', !!tag);
     if (tag) {
@@ -437,7 +486,6 @@ function loop(t) {
   } else if (r === 'viewfinder' && app?.ready && app.active) {
     app.frame(dt);
   }
-  if (IS3D(r)) perf.frame(dt * 1000);
   perf.cpuMs = performance.now() - t0;
 }
 
@@ -445,7 +493,7 @@ function loop(t) {
 addEventListener('resize', () => { if (state.route === 'home') home?.resize(); else if (state.route === 'viewfinder') app?.resize(); });
 addEventListener('error', (e) => console.error('[site]', e.message, e.filename, e.lineno));
 addEventListener('unhandledrejection', (e) => console.error('[site]', e.reason));
-document.addEventListener('visibilitychange', () => { last = performance.now(); });
+document.addEventListener('visibilitychange', () => { last = lastRaf = performance.now(); drew = false; });
 
 buildGrain();
 bindMenu();
@@ -454,4 +502,6 @@ bindPageUI({ navigate });
 shared.resize();
 requestAnimationFrame(loop);
 go(parseRoute());
+// repeat visits: photos, models and fonts come from the browser's own cache, then refresh in the background
+if ('serviceWorker' in navigator && location.protocol === 'https:') addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 window.__site = { state, shared, perf, navigate, get home() { return home; }, get app() { return app; } };

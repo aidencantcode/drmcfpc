@@ -19,19 +19,39 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="preload" href="assets/models/canon-at1.glb" as="fetch" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <script>try { document.documentElement.dataset.tod = new URLSearchParams(location.search).get("time") || localStorage.getItem("fpc-tod") || "sunset"; } catch (e) {}</script>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/site.css" />
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
       "lil-gui": "https://cdn.jsdelivr.net/npm/lil-gui@0.20.0/dist/lil-gui.esm.min.js"
     }
   }
+  </script>
+  <!-- fetch every module at once instead of one import level at a time -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" />
+  <link rel="modulepreload" href="js/config.js" />
+  <link rel="modulepreload" href="js/spring.js" />
+  <link rel="modulepreload" href="js/shaders.js" />
+  <link rel="modulepreload" href="js/post.js" />
+  <link rel="modulepreload" href="js/quality.js" />
+  <link rel="modulepreload" href="js/ui.js" />
+  <link rel="modulepreload" href="js/capture.js" />
+  <link rel="modulepreload" href="js/perf.js" />
+  <link rel="modulepreload" href="js/data.js" />
+  <link rel="modulepreload" href="js/gallery.js" />
+  <link rel="modulepreload" href="js/pages.js" />
+  <script>
+    // the 3D pages also need the camera; content pages skip it
+    if (/^(#\/?(\?.*)?)?$/.test(location.hash)) for (const [rel, href, as] of [
+      ['preload', 'assets/models/canon-at1.glb', 'fetch'], ['modulepreload', 'js/home.js'], ['modulepreload', 'js/prints.js'],
+      ['modulepreload', 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js']]) {
+      const l = document.createElement('link'); l.rel = rel; if (as) { l.as = as; l.crossOrigin = 'anonymous'; } l.href = href; document.head.append(l);
+    }
   </script>
   <script type="application/ld+json">
   {
@@ -71,7 +91,7 @@
     <header class="topbar">
       <div class="brand" id="brand" role="link" tabindex="0" aria-label="Back to the home page">
         <i class="logo logo-mark brand-logo" aria-hidden="true"></i>
-        <span class="brand-name">Film &amp; Photography <em>Club</em></span>
+        <span class="brand-name">DRMC Film &amp; Photography <em>Club</em></span>
       </div>
       <div class="top-center times" id="times">
         <button data-t="sunrise"><svg viewBox="0 0 24 24"><path d="M4 17h16M7 17a5 5 0 0 1 10 0M12 6v3M5.6 9.6l1.8 1.8M18.4 9.6l-1.8 1.8"/></svg><span>Sunrise</span></button>
@@ -83,7 +103,7 @@
       <div class="top-right">
         <button class="chip" id="btnGrid" aria-label="Toggle grid"><svg viewBox="0 0 24 24"><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
         <button class="chip" id="btnFormat" aria-label="Film format">35mm</button>
-        <button class="chip menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></svg></button>
+        <button class="chip menu-btn" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg></button>
       </div>
     </header>
 
@@ -125,8 +145,9 @@
   <!-- ───────── home ───────── -->
   <section class="home" id="home" aria-label="Home">
     <div class="home-copy">
-      <p class="eyebrow"><span class="rec" aria-hidden="true"></span>Dhaka Residential Model College · Est. 2014</p>
+      <p class="eyebrow"><span class="rec" aria-hidden="true"></span>Dhaka Residential Model College</p>
       <h1 class="home-title">DRMC Film <em>&amp;</em> Photography <em>Club</em></h1>
+      <p class="home-est">Est. 2014</p>
       <p class="home-tag">Home of Creatives.</p>
       <div class="home-cta">
         <button class="btn" data-go="viewfinder">Look through the lens <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
@@ -157,7 +178,7 @@
       <a href="#/panel" data-nav="panel">Panel</a>
       <a href="#/contact" data-nav="contact">Contact</a>
     </nav>
-    <button class="menu-btn burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span class="mb-lines"><i></i><i></i></span><span class="mb-label">Menu</span></button>
+    <button class="menu-btn burger" aria-label="Menu" aria-expanded="false" aria-controls="menu"><span class="mb-lines"><i></i><i></i><i></i></span></button>
   </header>
 
   <!-- ───────── pages ───────── -->
@@ -208,7 +229,7 @@
     <svg class="iris" id="iris" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid slice"></svg>
     <div class="loader" id="loader" role="status" aria-live="polite">
       <i class="logo logo-mark loader-logo" aria-hidden="true"></i>
-      <div class="loader-title">Film <em>&amp;</em> Photography <em>Club</em></div>
+      <div class="loader-title">DRMC Film <em>&amp;</em> Photography <em>Club</em></div>
       <div class="loader-bar"><i id="loaderBar"></i></div>
       <p class="loader-fact"><span>Did you know?</span><em id="loaderFact"></em></p>
     </div>

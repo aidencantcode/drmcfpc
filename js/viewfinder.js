@@ -243,7 +243,7 @@ export class App {
   viewDir() { return new THREE.Vector3(0, 0, -1).applyQuaternion(this.camera.quaternion); }
 
   resize() {
-    this.pr = this.shared.resize();
+    this.pr = this.shared.resize(this.tier.viewScale);
     this.camera.aspect = innerWidth / innerHeight;
     this.dirty = true;
   }
@@ -515,13 +515,16 @@ export class App {
     return heavy;
   }
 
+  /** Something is being moved, so every frame counts; otherwise sea, clouds and grain are fine at 30 fps. */
+  get lively() { return !!(this.moving || this.dragging || this.dirty || this.timeTween || this.lapse.on || this.captureNext || this.debug.gui); }
+
   /** One frame while the viewfinder is the active route (the site owns requestAnimationFrame). */
   frame(dt) {
     this.time += dt;
     this.moving = this.update(dt);
     const heavy = this.renderFrame();
     if (heavy && this.cfg.perf.adaptive && this.moving) {
-      if (this.adaptive.push(dt * 1000)) this.resize();
+      this.shared.tune(dt * 1000);
     }
     const N = Math.pow(2, this.s.N.value);
     this.ui.update(dt, {

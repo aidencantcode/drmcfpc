@@ -314,7 +314,8 @@ export class Home {
     key.target.position.set(0.05, 0.05, -0.05);
     key.map = this.blinds;
     key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024);
+    key.shadow.mapSize.setScalar(/low|min/.test(this.shared.tier.name) ? 512 : 1024);
+    key.shadow.autoUpdate = false;       // refreshed every other frame in update()
     key.shadow.camera.near = 0.4; key.shadow.camera.far = 3.5;
     key.shadow.bias = -0.0003; key.shadow.normalBias = 0.004;
     s.add(key, key.target);
@@ -535,6 +536,7 @@ export class Home {
   /* ───── frame ───── */
   update(dt) {
     this.time += dt;
+    if ((this.frameNo = (this.frameNo || 0) + 1) % 2 || !dt) this.key.shadow.needsUpdate = true;
     this.z.update(dt); this.par.x.update(dt); this.par.y.update(dt);
     const z = Math.max(0, this.z.value);
     const zz = smooth(0, 1, Math.min(z, 1));
@@ -607,6 +609,9 @@ export class Home {
     this.key.intensity = (this.keyI ?? 9) * (1 + Math.sin(this.time * 7.3) * 0.006 + Math.sin(this.time * 1.7) * 0.01);
     return z;
   }
+
+  /** Something is being moved (zoom, pointer, a print in the air), so every frame counts. */
+  get lively() { return !this.z.idle || !this.par.x.idle || !this.par.y.idle || this.prints.items.some((i) => !i.lift.idle); }
 
   screenOfLens() {
     const p = this.lensWorld.clone().project(this.camera);

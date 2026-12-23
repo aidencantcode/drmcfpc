@@ -1,5 +1,4 @@
 // Debug / art-direction panel. Toggle with the D key, ?debug in the URL, or triple-tap the logo.
-import GUI from 'lil-gui';
 import { STOCKS, FORMATS, TIMES, saveSettings, clearSettings } from './config.js';
 
 export class Debug {
@@ -18,7 +17,11 @@ export class Debug {
     this.drop?.remove(); this.drop = null;
   }
 
-  open() {
+  async open() {
+    if (this.opening) return;
+    this.opening = true;
+    const { default: GUI } = await import('lil-gui');       // only when someone opens the panel
+    this.opening = false;
     const app = this.app, cfg = app.cfg;
     const dirty = () => app.markDirty();
     const gui = this.gui = new GUI({ title: 'Art direction · D to hide', width: 300 });
@@ -36,7 +39,7 @@ export class Debug {
 
     const perf = gui.addFolder('Performance & views');
     perf.add(cfg.perf, 'view', ['final', 'scene', 'paint', 'tensor', 'coc', 'bokeh', 'rays', 'bloom']).name('show pass').onChange(dirty);
-    perf.add(cfg.perf, 'quality', ['auto', 'high', 'medium', 'low']).onChange(() => app.applyQuality());
+    perf.add(cfg.perf, 'quality', ['auto', 'high', 'medium', 'low', 'min']).onChange(() => app.applyQuality());
     perf.add(cfg.perf, 'renderScale', 0.3, 1.5, 0.05).name('render scale').onChange(() => app.resize());
     perf.add(cfg.perf, 'adaptive').name('adaptive resolution');
     perf.add(cfg.perf, 'idleRefresh', 0, 1000, 10).name('idle refresh ms (0=tier)');

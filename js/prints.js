@@ -119,7 +119,8 @@ export class Prints {
     const toCam = new THREE.Vector3();
     this.items.forEach((it, i) => {
       if (!it.slot) return;
-      it.lift.set(i === this.hover ? 1 : 0);
+      const want = i === this.hover ? 1 : 0;
+      if (it.lift.target !== want) it.lift.set(want);
       it.lift.update(dt);
       const l = Math.max(0, it.lift.value), m = it.mesh, o = it.rest;
       toCam.copy(camera.position).sub(o.position).normalize();
