@@ -20,7 +20,7 @@ export class Debug {
   async open() {
     if (this.opening) return;
     this.opening = true;
-    const { default: GUI } = await import('lil-gui');       // only when someone opens the panel
+    const { default: GUI } = await import('https://cdn.jsdelivr.net/npm/lil-gui@0.20.0/dist/lil-gui.esm.min.js');       // only when someone opens the panel
     this.opening = false;
     const app = this.app, cfg = app.cfg;
     const dirty = () => app.markDirty();

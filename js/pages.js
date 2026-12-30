@@ -1,6 +1,6 @@
 // Content pages, built from data.js on first visit. Camera language everywhere: frame counters,
 // exposure readouts, focus brackets, sprocket holes and date imprints.
-import { CLUB, FESTS, PANEL, GALLERY, FACTS } from './data.js';
+import { CLUB, FESTS, LEADERS, PANEL, GALLERY, FACTS } from './data.js';
 
 const $ = (id) => document.getElementById(id);
 const qa = (s, r = document) => [...r.querySelectorAll(s)];
@@ -10,6 +10,12 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const ORDER = ['home', 'viewfinder', 'about', 'gallery', 'panel', 'contact'];
 const EXPO = [['2.8', '125'], ['4', '250'], ['2', '60'], ['5.6', '500'], ['1.8', '30'], ['8', '1000'], ['2.8', '250'], ['4', '60'], ['11', '500']];
 const ord = (n) => n + ([11, 12, 13].includes(n % 100) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+/** Phones get the 1000 px copy of a gallery photo, big screens the full one. */
+const mid = (g) => g.src.replace('/full/', '/mid/');
+const roomy = () => !navigator.connection?.saveData && !(matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 600) && (innerWidth - 168) * (devicePixelRatio || 1) > 1000;
+const photoSrc = (g) => (roomy() ? g.src : mid(g));
+const srcset = (g, sizes) => `srcset="${esc(g.thumb)} 480w, ${esc(mid(g))} 1000w, ${esc(g.src)} 1800w" sizes="${sizes}"`;
+const portrait = (p, sizes, lazy = true) => `<img src="${esc(p.photo)}" srcset="${esc(p.photo.replace('.webp', '-400.webp'))} 400w, ${esc(p.photo)} 720w" sizes="${sizes}" width="720" height="900" alt="${esc(p.name)}, ${esc(p.role)}" ${lazy ? 'loading="lazy"' : ''} decoding="async"/>`;
 const built = new Set();
 let ctx = null;
 
@@ -78,8 +84,8 @@ function festFigure(f, i) {
   const data = `<figcaption class="vf-data"><span>FRAME ${String(f.n).padStart(2, '0')}</span><span>ƒ${n} · 1/${s} · ISO 400</span><span class="imprint">${festImprint(f)}</span></figcaption>`;
   if (!f.poster) {
     const g = standIn(f);
-    return `<figure class="vf-frame"><button class="poster-open" data-poster="${esc(g.src)}" data-title="${esc(g.title)}" aria-label="Open the photo ${esc(g.title)}">
-      <img src="${esc(g.src)}" width="${g.w}" height="${g.h}" alt="${esc(g.title)}" loading="lazy" decoding="async"/></button>${corners}<i class="af" aria-hidden="true"></i>
+    return `<figure class="vf-frame"><button class="poster-open" data-poster="${esc(photoSrc(g))}" data-title="${esc(g.title)}" aria-label="Open the photo ${esc(g.title)}">
+      <img src="${esc(mid(g))}" ${srcset(g, '(max-width: 860px) 92vw, 600px')} width="${g.w}" height="${g.h}" alt="${esc(g.title)}" loading="lazy" decoding="async"/></button>${corners}<i class="af" aria-hidden="true"></i>
       <figcaption class="vf-data"><span>FRAME ${String(f.n).padStart(2, '0')}</span><span>From our gallery</span><span class="imprint">${esc(g.title)}</span></figcaption></figure>`;
   }
   return `<figure class="vf-frame"><button class="poster-open" data-poster="${esc(f.poster)}" data-title="${esc(f.title)}" aria-label="Open the ${esc(f.title)} poster">
@@ -121,9 +127,12 @@ function gallery() {
 
 /* ───────────────────────── executive panel ───────────────────────── */
 function panel() {
+  const lead = LEADERS.filter((p) => p.name && p.photo).map((p, i) => `<article class="leader">
+      <div class="portrait">${portrait(p, '(max-width: 760px) 40vw, 260px', i > 0)}${corners}</div>
+      <div class="leader-text"><p>${esc(p.role)}</p><h3>${esc(p.name)}</h3><span>${esc(CLUB.college)}</span></div></article>`).join('');
   const m = PANEL.current.members.map((p, i) => `<article class="member">
       <div class="portrait">
-        ${p.photo ? `<img src="${esc(p.photo)}" alt="${esc(p.name)}" loading="lazy"/>` : `<div class="empty"><i class="logo logo-mark"></i><span>Photo soon</span></div>`}
+        ${p.photo ? portrait(p, '(max-width: 760px) 46vw, 260px') : `<div class="empty"><i class="logo logo-mark"></i><span>Photo soon</span></div>`}
         ${corners}<span class="fno">${String(i + 1).padStart(2, '0')}</span>
       </div>
       <h3>${esc(p.name)}</h3><p>${esc(p.role)}</p></article>`).join('');
@@ -132,8 +141,10 @@ function panel() {
       ${y.highlights ? `<ul class="year-hi">${y.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}${y.names.length
       ? `<ul>${y.names.map((n) => typeof n === 'string' ? `<li>${esc(n)}</li>` : `<li>${esc(n.name)}<span>${esc(n.role || '')}</span></li>`).join('')}</ul>`
       : '<p class="muted">Names to be added.</p>'}</div>`).join('');
-  return head('panel', 'Executive <em>panel</em>.', `The people running the club for the ${esc(PANEL.current.session)} session, and the panels that came before them.`) +
-    `<div class="tabs" role="tablist">
+  return head('panel', 'The people <em>behind it</em>.', `Our college leadership, the executives running the club for the <span class="nowrap">${esc(PANEL.current.session)}</span> session, and the panels that came before them.`) +
+    `${lead ? `<section class="leaders" aria-label="College leadership"><h2 class="sec-h">College <em>leadership</em></h2>${lead}</section>` : ''}
+     <h2 class="sec-h" id="executives">Executive <em>panel</em></h2>
+     <div class="tabs" role="tablist">
        <button role="tab" aria-selected="true" data-tab="current" class="on">${esc(PANEL.current.session)}</button>
        <button role="tab" aria-selected="false" data-tab="past">Past panels</button></div>
      <section class="tab-panel members" data-panel="current">${m}</section>
@@ -158,7 +169,7 @@ function about() {
     ['2023', 'The 7th National Photography Fest, the biggest in club history. “Film” joins the name: DRMCFPC.'],
     ['2024', 'The 8th National Film & Photography Fest, “Home of Creatives”.'],
   ];
-  const side = pickPhotos(4).map((g, i) => `<img src="${esc(g.src)}" alt="" style="--i:${i}" ${i ? 'loading="lazy"' : ''} decoding="async"/>`).join('');
+  const side = pickPhotos(4).map((g, i) => `<img src="${esc(mid(g))}" ${srcset(g, '(max-width: 860px) 100vw, 46vw')} alt="" style="--i:${i}" ${i ? 'loading="lazy"' : ''} decoding="async"/>`).join('');
   return `<a class="to-gallery" href="#/gallery" aria-label="View the gallery"><span class="tg-pics" aria-hidden="true">${side}</span><span class="tg-label">View gallery ${ICONS.arrow}</span></a>` + head('about', 'We draw <em>with light</em>.', `${esc(CLUB.name)} is the photography and filmmaking club of ${esc(CLUB.college)}, Dhaka. Since ${CLUB.founded} we have taught, exhibited and celebrated the craft, and turned a campus hobby into a launchpad for careers.`,
     `<dl class="stats">
       <div><dt>${CLUB.founded}</dt><dd>founded</dd></div>
@@ -203,7 +214,14 @@ function notFound() {
     <p><a class="btn" href="#/">Back to the camera ${ICONS.arrow}</a></p></header>`;
 }
 
-const BUILDERS = { gallery, panel, about, contact, 404: notFound };
+/** Shown instead of the viewfinder where 3D can't run. */
+function noLens() {
+  return `<header class="pg-head center"><div class="pg-meta"><span class="rec"></span><span>Lens not attached</span></div>
+    <h1 tabindex="-1">No <em>viewfinder</em> here.</h1><p class="lede">The 3D viewfinder couldn’t start on this phone or browser. Everything else works, and it may open after a reload or in an updated browser.</p>
+    <p class="nolens-cta"><a class="btn" href="#/gallery">See the gallery ${ICONS.arrow}</a><button class="btn ghost" onclick="location.reload()">Try again</button></p></header>`;
+}
+
+const BUILDERS = { gallery, panel, about, contact, 404: notFound, nolens: noLens };
 
 export function renderPage(route) {
   const el = document.querySelector(`.page[data-page="${route}"]`);
@@ -217,7 +235,7 @@ function wire(route, el) {
   // poster + gallery lightboxes
   for (const b of qa('.poster-open', el)) b.addEventListener('click', () => openBox([{ src: b.dataset.poster, title: b.dataset.title, sub: '' }], 0));
   if (route === 'gallery') {
-    const list = GALLERY.map((g) => ({ src: g.src, title: g.title, sub: `${g.by} · ${g.exif}` }));
+    const list = GALLERY.map((g) => ({ src: g.src, thumb: g.thumb, w: g.w, h: g.h, title: g.title, sub: `${g.by} · ${g.exif}` }));
     for (const b of qa('.shot-open', el)) b.addEventListener('click', () => openBox(list, +b.dataset.i));
     for (const c of qa('.chips button', el)) c.addEventListener('click', () => {
       for (const o of qa('.chips button', el)) { o.classList.toggle('on', o === c); o.setAttribute('aria-selected', String(o === c)); }
@@ -248,7 +266,10 @@ function wire(route, el) {
   }
   // frames develop in as they scroll into view
   const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { root: $('pages'), threshold: 0.12 });
-  for (const n of qa('.fest, .shot, .member, .pillars article, .story li, .ccard, .year', el)) io.observe(n);
+  for (const n of qa('.fest, .shot, .leader, .member, .pillars article, .story li, .ccard, .year', el)) io.observe(n);
+  // the dissolving photos rest while they are scrolled out of sight
+  const pics = el.querySelector('.tg-pics');
+  if (pics) new IntersectionObserver((es) => pics.classList.toggle('rest', !es[es.length - 1].isIntersecting), { root: $('pages') }).observe(pics);
 }
 
 /* ───────────────────────── lightbox ───────────────────────── */
@@ -265,9 +286,21 @@ export function openBox(list, i, fromHome = false) {
 function drawBox() {
   const it = box.list[box.i];
   const img = $('lboxImg');
+  const src = photoSrc(it);
   img.classList.remove('in');
+  // the small copy is already here from the grid: show it at once, then swap the sharp one in
   img.onload = () => img.classList.add('in');
-  img.src = it.src; img.alt = it.title;
+  img.alt = it.title;
+  img.classList.toggle('sized', !!it.w);
+  if (it.w) img.style.setProperty('--ar', it.w / it.h);
+  if (it.thumb) {
+    img.src = it.thumb;
+    const sharp = new Image();
+    sharp.onload = () => { if (box.list[box.i] === it) img.src = src; };
+    sharp.src = src;
+  } else img.src = src;
+  const next = box.list[(box.i + 1) % box.list.length];
+  if (next !== it && next.thumb) new Image().src = next.thumb;
   $('lboxCap').innerHTML = `<b>${esc(it.title)}</b>${it.sub ? `<span>${esc(it.sub)}</span>` : ''}<em>${String(box.i + 1).padStart(2, '0')} / ${String(box.list.length).padStart(2, '0')}</em>`;
   $('lbox').classList.toggle('single', box.list.length < 2);
 }

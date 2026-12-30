@@ -1,6 +1,6 @@
 // Instant prints scattered on the home table: random gallery photos, dealt again on every visit.
 // Hovering picks one up and turns it to the viewer. The site opens the photo when it is tapped.
-import * as THREE from 'three';
+import * as THREE from '../assets/vendor/three-0.170.0/three.module.min.js';
 import { Spring } from './spring.js';
 
 const DEG = Math.PI / 180;

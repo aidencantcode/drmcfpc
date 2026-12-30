@@ -12,45 +12,36 @@
   <meta property="og:title" content="DRMC Film and Photography Club · Home of Creatives" />
   <meta property="og:description" content="Look through the lens: the photography and filmmaking club of Dhaka Residential Model College." />
   <meta property="og:image" content="assets/brand/icon-512.png" />
-  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:card" content="summary" />
   <link rel="icon" type="image/png" sizes="64x64" href="assets/brand/icon-64.png" />
   <link rel="apple-touch-icon" href="assets/brand/icon-192.png" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="preload" href="assets/fonts/EditorsNote-Light.otf" as="font" type="font/otf" crossorigin />
+  <link rel="preload" href="assets/fonts/EditorsNote-LightItalic.otf" as="font" type="font/otf" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
   <script>try { document.documentElement.dataset.tod = new URLSearchParams(location.search).get("time") || localStorage.getItem("fpc-tod") || "sunset"; } catch (e) {}</script>
   <link rel="stylesheet" href="css/style.css" />
   <link rel="stylesheet" href="css/site.css" />
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
-      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-      "lil-gui": "https://cdn.jsdelivr.net/npm/lil-gui@0.20.0/dist/lil-gui.esm.min.js"
-    }
-  }
-  </script>
   <!-- fetch every module at once instead of one import level at a time -->
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" />
   <link rel="modulepreload" href="js/config.js" />
   <link rel="modulepreload" href="js/spring.js" />
-  <link rel="modulepreload" href="js/shaders.js" />
-  <link rel="modulepreload" href="js/post.js" />
-  <link rel="modulepreload" href="js/quality.js" />
   <link rel="modulepreload" href="js/ui.js" />
   <link rel="modulepreload" href="js/capture.js" />
-  <link rel="modulepreload" href="js/perf.js" />
   <link rel="modulepreload" href="js/data.js" />
   <link rel="modulepreload" href="js/gallery.js" />
   <link rel="modulepreload" href="js/pages.js" />
   <script>
-    // the 3D pages also need the camera; content pages skip it
-    if (/^(#\/?(\?.*)?)?$/.test(location.hash)) for (const [rel, href, as] of [
-      ['preload', 'assets/models/canon-at1.glb', 'fetch'], ['modulepreload', 'js/home.js'], ['modulepreload', 'js/prints.js'],
-      ['modulepreload', 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js']]) {
-      const l = document.createElement('link'); l.rel = rel; if (as) { l.as = as; l.crossOrigin = 'anonymous'; } l.href = href; document.head.append(l);
+    // The 3D engine is only for the camera pages. Phones open on a photo of the camera first and fetch it afterwards.
+    if (/^(#\/?(\?.*)?)?$/.test(location.hash) && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
+      const V = 'assets/vendor/three-0.170.0/';
+      for (const [rel, href, as] of [
+        ['modulepreload', V + 'three.module.min.js'], ['modulepreload', 'js/stage.js'], ['modulepreload', 'js/shaders.js'], ['modulepreload', 'js/post.js'],
+        ['modulepreload', 'js/quality.js'], ['modulepreload', 'js/perf.js'], ['modulepreload', 'js/home.js'], ['modulepreload', 'js/prints.js'],
+        ['modulepreload', V + 'GLTFLoader.js'], ['modulepreload', V + 'BufferGeometryUtils.js'], ['preload', 'assets/models/canon-at1.glb', 'fetch']]) {
+        const l = document.createElement('link'); l.rel = rel; if (as) { l.as = as; l.crossOrigin = 'anonymous'; } l.href = href; document.head.append(l);
+      }
     }
   </script>
   <script type="application/ld+json">
@@ -69,6 +60,7 @@
   <noscript><p class="noscript">This site needs JavaScript for its camera. Reach us at drmcfpc@gmail.com, instagram.com/drmcfpc or +880 1916-047819.</p></noscript>
 
   <div id="app">
+    <div class="home-still" role="img" aria-label="The club's Canon camera with photo prints on a table"></div>
     <canvas id="gl" aria-label="The club camera" role="img"></canvas>
 
     <!-- ───────── viewfinder overlay ───────── -->
@@ -133,7 +125,7 @@
     </section>
 
     <div class="hint hide" id="hint">
-      <span><b>Drag</b> to look</span><span><b>Scroll / pinch</b> to zoom</span><span><b>Tap</b> to focus</span>
+      <span><b>Drag</b> to look</span><span><b><i class="for-mouse">Scroll</i><i class="for-touch">Pinch</i></b> to zoom</span><span><b><i class="for-mouse">Click</i><i class="for-touch">Tap</i></b> to focus</span>
     </div>
 
     <div class="lightbox" id="lightbox">
@@ -166,7 +158,7 @@
       <span class="hz-val" id="homeFocus">62 cm</span>
       <span class="hz-inf">∞ · lens</span>
     </div>
-    <p class="home-hint"><b>Scroll</b> or <b>pinch</b> to pull focus into the lens</p>
+    <p class="home-hint"><span class="for-mouse"><b>Scroll</b> or <b>pinch</b> to pull focus into the lens</span><span class="for-touch"><b>Swipe up</b> or <b>pinch</b> to go into the lens</span></p>
   </section>
 
   <!-- ───────── site bar (home + pages) ───────── -->
@@ -188,6 +180,7 @@
     <section class="page" data-page="about" aria-label="About"></section>
     <section class="page" data-page="contact" aria-label="Contact"></section>
     <section class="page" data-page="404" aria-label="Not found"></section>
+    <section class="page" data-page="nolens" aria-label="Viewfinder not available"></section>
   </main>
 
   <!-- ───────── menu ───────── -->

@@ -134,7 +134,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .lightbox.show { opacity: 1; pointer-events: auto; }
 .lightbox img { max-width: 100%; max-height: calc(100% - 70px); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
 .lightbox-bar { display: flex; gap: 12px; }
-.lightbox-bar button, .lightbox-bar a { padding: 10px 20px; border-radius: 22px; background: rgba(255,255,255,.08); color: var(--paper); text-decoration: none; font-size: 13px; font-weight: 500; letter-spacing: .03em; }
+.lightbox-bar button, .lightbox-bar a { min-height: 44px; display: inline-flex; align-items: center; padding: 10px 20px; border-radius: 22px; background: rgba(255,255,255,.08); color: var(--paper); text-decoration: none; font-size: 13px; font-weight: 500; letter-spacing: .03em; }
 .lightbox-bar a { background: var(--paper); color: #111; }
 
 /* ───────── intro ───────── */

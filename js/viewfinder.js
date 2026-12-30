@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from '../assets/vendor/three-0.170.0/three.module.min.js';
 import { loadSettings, STOCKS, FORMATS, TIMES, deepMerge, deepClone } from './config.js';
 import { Spring, SPRING } from './spring.js';
 import { finalUniformsFor } from './post.js';

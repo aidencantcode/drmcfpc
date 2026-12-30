@@ -206,22 +206,30 @@ export const FESTS = [
   },
 ];
 
-// Executive panel. Put photos in assets/team/ and set `photo` (e.g. 'assets/team/president.webp').
+// College leadership, shown above the executive panel in this order. Someone without a photo and a name is left out
+// until both are filled in, so the moderator's card appears by itself once `name` and `photo` are set.
+export const LEADERS = [
+  { name: 'Fatema Zohra', role: 'Principal', photo: 'assets/team/principal.webp' },
+  { name: 'Jahed Sir', role: 'Chief Club Coordinator', photo: 'assets/team/chief-club-coordinator.webp' },
+  { name: '', role: 'Moderator', photo: '' },
+];
+
+// Executive panel. Photos are 4:5 WebP in assets/team/, each in two sizes: name.webp (720 px) and name-400.webp for phones.
 export const PANEL = {
   current: {
     session: '2026–2027',
     members: [
-      { name: 'Mohammad Rupom Hasan', role: 'President', photo: null },
-      { name: 'Tahmid Irteza Dhrubo', role: 'General Secretary', photo: null },
-      { name: 'Tasdid Ahmed Tahsan', role: 'Vice President (Morning)', photo: null },
-      { name: 'Mahidul Hasan Omi', role: 'Vice President (Day)', photo: null },
-      { name: 'Safat Ishraq', role: 'Joint Secretary (Administration)', photo: null },
-      { name: 'Adib Abrar', role: 'Joint Secretary (Management)', photo: null },
-      { name: 'Azwad Sadat', role: 'Organizing Secretary', photo: null },
-      { name: 'Shadman Amir Rafin', role: 'Creative Affairs Secretary', photo: null },
-      { name: 'Abrar Hossain', role: 'Office Secretary', photo: null },
-      { name: 'Walid Hossen Sabit', role: 'Treasurer', photo: null },
-      { name: 'Sifat Sadik Islam', role: 'Human Resource Secretary', photo: null },
+      { name: 'Mohammad Rupom Hasan', role: 'President', photo: 'assets/team/rupom.webp' },
+      { name: 'Tahmid Irteza Dhrubo', role: 'General Secretary', photo: 'assets/team/dhrubo.webp' },
+      { name: 'Tasdid Ahmed Tahsan', role: 'Vice President (Morning)', photo: 'assets/team/tahsan.webp' },
+      { name: 'Mahidul Hasan Omi', role: 'Vice President (Day)', photo: 'assets/team/omi.webp' },
+      { name: 'Safat Ishraq', role: 'Joint Secretary (Administration)', photo: 'assets/team/safat.webp' },
+      { name: 'Adib Abrar', role: 'Joint Secretary (Management)', photo: 'assets/team/adib-abrar.webp' },
+      { name: 'Azwad Sadat', role: 'Organizing Secretary', photo: 'assets/team/azwad.webp' },
+      { name: 'Shadman Amir Rafin', role: 'Creative Affairs Secretary', photo: 'assets/team/rafin.webp' },
+      { name: 'Abrar Hossain', role: 'Office Secretary', photo: 'assets/team/abrar.webp' },
+      { name: 'Walid Hossen Sabit', role: 'Treasurer', photo: 'assets/team/sabit.webp' },
+      { name: 'Sifat Sadik Islam', role: 'Human Resource Secretary', photo: 'assets/team/sadik.webp' },
     ],
   },
   // Earlier panels, newest first, from PANNEL/Database - FPC Executive Panels.xlsx (names and roles only).

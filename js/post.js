@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import * as THREE from '../assets/vendor/three-0.170.0/three.module.min.js';
 import * as S from './shaders.js';
 
 const TRI = new THREE.BufferGeometry();

@@ -81,7 +81,7 @@ export class PerfMonitor {
     if (s.gpuMB > gpuBudget) over.push(`gpu ~${s.gpuMB} MB > ${gpuBudget}`);
     if (s.p95 > BUDGET.frameMs && this.route !== 'page') over.push(`p95 ${s.p95} ms > ${BUDGET.frameMs}`);
     const line = `[perf] ${s.route} ${s.fps} fps · p50 ${s.p50} / p95 ${s.p95} ms · ${s.calls} calls ${(s.tris / 1000).toFixed(0)}k tris · ${s.programs} programs ${s.textures} tex ${s.geometries} geo · GPU ~${s.gpuMB} MB · heap ${s.heapMB ?? '?'} MB`;
-    if (over.length) { console.warn(line, '· OVER BUDGET:', over.join('; ')); for (const f of this.listeners) f(s, over); }
+    if (over.length) { if (this.verbose) console.warn(line, '· OVER BUDGET:', over.join('; ')); for (const f of this.listeners) f(s, over); }
     else if (this.verbose) console.info(line);
     if (this.hud) this.hud.textContent = `${line.replace('[perf] ', '')}\n${s.parts}`;
     return s;

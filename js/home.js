@@ -1,8 +1,8 @@
 // Home: the club's camera, facing you, lit like a noir still. Its lens reflects the viewfinder.
 // Zoom (wheel / pinch) pulls focus from the body onto the reflection; zoom through it (or click the lens)
 // and the shutter opens into the viewfinder.
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import * as THREE from '../assets/vendor/three-0.170.0/three.module.min.js';
+import { GLTFLoader } from '../assets/vendor/three-0.170.0/GLTFLoader.js';
 import { DEFAULTS, deepClone, deepMerge } from './config.js';
 import { finalUniformsFor } from './post.js';
 import { Spring } from './spring.js';
@@ -509,7 +509,12 @@ export class Home {
   }
 
   /* ───── input (bound by the site, which routes pointer events here while home is active) ───── */
-  zoomBy(d) { this.z.set(clamp(this.z.target + d, 0, 1.12)); if (this.z.target > 1.04) this.trigger(); }
+  zoomBy(d) { this.zoomTo(this.z.target + d); }
+  zoomTo(v) {
+    if (this.entering) return;
+    this.z.set(clamp(v, 0, 1.12));
+    if (this.z.target > 1.04) this.trigger();
+  }
   setParallax(nx, ny) { this.par.x.set(nx); this.par.y.set(ny); }
   hitLens(x, y) {
     if (!this.ready) return false;

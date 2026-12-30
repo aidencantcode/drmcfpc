@@ -1,6 +1,6 @@
 # DRMC Film and Photography Club: website
 
-The club's site, built with three.js and no build step. It has two WebGL scenes:
+The club's site, built with three.js and no build step. Phones and computers get the same site; see [Phones](#phones). It has two WebGL scenes:
 - **Home**: the club's Canon AT-1, lit like a noir still. Its lens reflects the viewfinder. Scroll or pinch to pull focus into the glass, and keep going (or click the lens) to open the shutter into the viewfinder.
 - **Viewfinder**: a landscape seen through a camera. It has a painterly filter, god rays, height fog, real thin-lens depth of field, halation, bloom, film emulation and grain.
 
@@ -20,11 +20,12 @@ The site uses hash routes: `#/` (home), `#/viewfinder`, `#/about` (with the fest
 | Contact details, address and map | `CLUB` |
 | Fun facts (loader, menu, About) | `FACTS` |
 | Fests on the Achievements page | `FESTS` (posters in `assets/fests/`) |
+| College leadership | `LEADERS`, shown in order above the executives. A person appears once both `name` and `photo` are set. The moderator's entry is waiting for these. |
 | Executive panel | `PANEL.current.members`: set `name`, `role` and `photo: 'assets/team/name.webp'`. For past years, add names to `PANEL.past[i].names` as strings or `{ name, role }`. |
-| Gallery | `js/gallery.js`, generated from the local `GALLERY` folder (106 photos, as WebP in `assets/gallery/full` and `thumb`). Edit `title` or `cat` freely; the filter chips come from `cat`. |
+| Gallery | `js/gallery.js`, generated from the local `GALLERY` folder (106 photos, as WebP in `assets/gallery/full` (1800 px), `mid` (1000 px, for phones) and `thumb` (480 px); a new photo needs all three). Edit `title` or `cat` freely; the filter chips come from `cat`. |
 | Past panels | `PANEL.past`, generated from `PANNEL/Database - FPC Executive Panels.xlsx`: names, roles and highlights only. Phone numbers and emails are never published. |
 
-Use portrait photos of about 4:5 for the panel. Keep gallery photos around 1400 px on the long side, saved as WebP at about 80% quality.
+Panel photos are 4:5 WebP in two sizes: `name.webp` (720 × 900) and `name-400.webp` (400 × 500). For a matching look, crop so the head is a third of the height, starting 15% from the top.
 
 ## Run it
 
@@ -43,11 +44,12 @@ Then open http://localhost:5173.
 | `?q=high` / `medium` / `low` | Forces a quality tier. By default the tier is picked per device. |
 | `?time=sunrise` / `noon` / `sunset` / `night` | Starts at a time of day. |
 | `?lapse` | Starts the time-lapse. |
+| `?no3d` | Shows the site as a device without WebGL 2 sees it. |
 
 ## Controls
 
 On the home page:
-- **Scroll / pinch / ↑↓** pulls focus into the lens.
+- **Scroll / pinch / ↑↓** pulls focus into the lens. On a phone, **swipe up** does the same.
 - **Click the lens** or press **Enter** to go through.
 - The home follows the viewfinder's time of day. Sunset and sunrise keep the golden-noir studio. Noon and night open the room onto the viewfinder's sea, sky, sun glint, fog bank and moon, with stars and fireflies at night.
 
@@ -90,7 +92,8 @@ To place clouds visually, open the debug panel and drag PNGs onto the page. Each
 | `js/post.js` | The post-processing pipeline. |
 | `js/world.js` | Terrain, shadow, sky, cloud cards and dust. |
 | `js/ui.js` | Viewfinder UI, dial and iris. |
-| `js/site.js` | The entry point: shared renderer, router, iris and loader, menu and frame loop. |
+| `js/site.js` | The entry point: router, iris and loader, menu. Loads no 3D by itself. |
+| `js/stage.js` | Everything that needs WebGL: shared renderer, both scenes, home input and frame loop. Fetched only for the 3D pages. |
 | `js/home.js` | The home scene: camera model, lens glass, noir lighting and the focus pull. |
 | `js/viewfinder.js` | The viewfinder scene: camera rig, input and frame. |
 | `js/pages.js` | Content pages, footer and lightbox. |
@@ -98,6 +101,8 @@ To place clouds visually, open the debug panel and drag PNGs onto the page. Each
 | `js/perf.js` | Performance and memory monitor with budgets. |
 | `css/site.css` | Site shell, home, menu and page styles. `css/style.css` holds the viewfinder UI. |
 | `assets/models/canon-at1.glb` | "Canon AT-1" by AleixoAlonso on Sketchfab, CC BY 4.0. The credit is in the footer and must stay. |
+| `assets/vendor/three-0.170.0/` | three.js, its glTF and Draco loaders (MIT). Local, so no import map or CDN is needed. |
+| `assets/home/` | Photographs of the home scene for each time of day, upright and wide. |
 | `assets/brand/` | Club logos as recolourable SVG masks, plus icons. |
 | `js/quality.js` | Device tiers and adaptive resolution. |
 | `js/debug.js` | The debug panel. |
@@ -118,6 +123,14 @@ To place clouds visually, open the debug panel and drag PNGs onto the page. Each
 
 When nothing moves, the heavy passes are cached and only the grain animates. This saves battery on phones.
 
+## Phones
+
+- The home opens on a photograph of the camera scene (about 30 KB), so it can be read and tapped at once. The live 3D loads behind it and fades in. With data saver on, or on 2G, the photograph stays until the visitor opens the viewfinder.
+- If WebGL 2 is missing, the 3D fails to load, or the phone takes the GPU away, the photograph comes back and the viewfinder shows a short message. Every other page keeps working.
+- Content pages never download the 3D engine.
+- When nobody has touched the screen for 9 seconds, the 3D drops to 16 fps to save battery.
+- The phone layout is at the end of `css/site.css`. Tap targets are at least 40 px.
+
 ## Performance budget
 
 `js/perf.js` adds up the memory held by render targets, textures and geometry, and reads the JS heap where Chrome exposes it. It compares these, and the 95th-percentile frame time, against fixed budgets:
@@ -133,5 +146,4 @@ When a budget is exceeded, the render scale steps down. Open `?perf` to watch th
 
 ## Before going live
 
-- Replace `https://example.org/` in `sitemap.xml` with the real address.
 - The Editor's Note font is a desktop licence. Check that its licence covers web embedding, or buy the webfont licence.

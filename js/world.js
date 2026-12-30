@@ -1,6 +1,6 @@
-import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import * as THREE from '../assets/vendor/three-0.170.0/three.module.min.js';
+import { GLTFLoader } from '../assets/vendor/three-0.170.0/GLTFLoader.js';
+import { DRACOLoader } from '../assets/vendor/three-0.170.0/DRACOLoader.js';
 import * as S from './shaders.js';
 
 const DEG = Math.PI / 180;
@@ -35,7 +35,7 @@ export class World {
 
   async load(url, onProgress) {
     const draco = new DRACOLoader();
-    draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/draco/gltf/');
+    draco.setDecoderPath(new URL('../assets/vendor/three-0.170.0/draco/', import.meta.url).href);
     const loader = new GLTFLoader();
     loader.setDRACOLoader(draco);
     const gltf = await loader.loadAsync(url, (e) => { if (e.total) onProgress?.(e.loaded / e.total); });

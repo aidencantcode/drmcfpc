@@ -1,7 +1,7 @@
-// Keeps /assets/ (photos, 3D models, fonts, logos) in the browser between visits.
+// Keeps /assets/ (photos, 3D models and engine, fonts, logos) in the browser between visits.
 // The saved copy is shown at once and refreshed in the background, so a replaced file shows up on the next visit.
 // Pages, styles and scripts are never cached here: site updates always arrive straight away.
-const CACHE = 'fpc-assets-1';
+const CACHE = 'fpc-assets-2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('fpc-') && k !== CACHE) await caches.delete(k);
