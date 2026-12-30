@@ -206,12 +206,11 @@ export const FESTS = [
   },
 ];
 
-// College leadership, shown above the executive panel in this order. Someone without a photo and a name is left out
-// until both are filled in, so the moderator's card appears by itself once `name` and `photo` are set.
+// College leadership, shown above the executive panel in this order. Without a `photo` the card says "Photo soon".
 export const LEADERS = [
   { name: 'Fatema Zohra', role: 'Principal', photo: 'assets/team/principal.webp' },
   { name: 'Jahed Sir', role: 'Chief Club Coordinator', photo: 'assets/team/chief-club-coordinator.webp' },
-  { name: '', role: 'Moderator', photo: '' },
+  { name: 'Harunur Rashid Bhuiyan', role: 'Club Moderator', photo: null },
 ];
 
 // Executive panel. Photos are 4:5 WebP in assets/team/, each in two sizes: name.webp (720 px) and name-400.webp for phones.

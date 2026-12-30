@@ -20,7 +20,7 @@ The site uses hash routes: `#/` (home), `#/viewfinder`, `#/about` (with the fest
 | Contact details, address and map | `CLUB` |
 | Fun facts (loader, menu, About) | `FACTS` |
 | Fests on the Achievements page | `FESTS` (posters in `assets/fests/`) |
-| College leadership | `LEADERS`, shown in order above the executives. A person appears once both `name` and `photo` are set. The moderator's entry is waiting for these. |
+| College leadership | `LEADERS`, shown in order above the executives. Without a `photo` the card says "Photo soon"; the moderator's photo is still to come. |
 | Executive panel | `PANEL.current.members`: set `name`, `role` and `photo: 'assets/team/name.webp'`. For past years, add names to `PANEL.past[i].names` as strings or `{ name, role }`. |
 | Gallery | `js/gallery.js`, generated from the local `GALLERY` folder (106 photos, as WebP in `assets/gallery/full` (1800 px), `mid` (1000 px, for phones) and `thumb` (480 px); a new photo needs all three). Edit `title` or `cat` freely; the filter chips come from `cat`. |
 | Past panels | `PANEL.past`, generated from `PANNEL/Database - FPC Executive Panels.xlsx`: names, roles and highlights only. Phone numbers and emails are never published. |

@@ -16,6 +16,7 @@ const roomy = () => !navigator.connection?.saveData && !(matchMedia('(pointer: c
 const photoSrc = (g) => (roomy() ? g.src : mid(g));
 const srcset = (g, sizes) => `srcset="${esc(g.thumb)} 480w, ${esc(mid(g))} 1000w, ${esc(g.src)} 1800w" sizes="${sizes}"`;
 const portrait = (p, sizes, lazy = true) => `<img src="${esc(p.photo)}" srcset="${esc(p.photo.replace('.webp', '-400.webp'))} 400w, ${esc(p.photo)} 720w" sizes="${sizes}" width="720" height="900" alt="${esc(p.name)}, ${esc(p.role)}" ${lazy ? 'loading="lazy"' : ''} decoding="async"/>`;
+const noPhoto = '<div class="empty"><i class="logo logo-mark"></i><span>Photo soon</span></div>';
 const built = new Set();
 let ctx = null;
 
@@ -127,12 +128,12 @@ function gallery() {
 
 /* ───────────────────────── executive panel ───────────────────────── */
 function panel() {
-  const lead = LEADERS.filter((p) => p.name && p.photo).map((p, i) => `<article class="leader">
-      <div class="portrait">${portrait(p, '(max-width: 760px) 40vw, 260px', i > 0)}${corners}</div>
+  const lead = LEADERS.filter((p) => p.name).map((p, i) => `<article class="leader">
+      <div class="portrait">${p.photo ? portrait(p, '(max-width: 760px) 40vw, 260px', i > 0) : noPhoto}${corners}</div>
       <div class="leader-text"><p>${esc(p.role)}</p><h3>${esc(p.name)}</h3><span>${esc(CLUB.college)}</span></div></article>`).join('');
   const m = PANEL.current.members.map((p, i) => `<article class="member">
       <div class="portrait">
-        ${p.photo ? portrait(p, '(max-width: 760px) 46vw, 260px') : `<div class="empty"><i class="logo logo-mark"></i><span>Photo soon</span></div>`}
+        ${p.photo ? portrait(p, '(max-width: 760px) 46vw, 260px') : noPhoto}
         ${corners}<span class="fno">${String(i + 1).padStart(2, '0')}</span>
       </div>
       <h3>${esc(p.name)}</h3><p>${esc(p.role)}</p></article>`).join('');

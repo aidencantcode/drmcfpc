@@ -332,7 +332,7 @@ body[data-route="home"]:not(.menu-open) .grain, body[data-route="viewfinder"]:no
 .leader-text { padding: 20px 20px 20px 0; min-width: 0; }
 .leader p { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); }
 .leader h3 { margin: 0; font-family: var(--serif); font-weight: 300; font-size: clamp(27px, 4.4vw, 54px); line-height: 1.02; letter-spacing: -.01em; text-shadow: var(--hal); overflow-wrap: anywhere; }
-.leader span:not(.c) { display: block; margin-top: 12px; font-size: 14px; line-height: 1.45; color: var(--mute); }
+.leader-text span { display: block; margin-top: 12px; font-size: 14px; line-height: 1.45; color: var(--mute); }
 
 /* executive panel */
 .tabs { display: flex; gap: 8px; margin-bottom: 36px; }
@@ -348,6 +348,7 @@ body[data-route="home"]:not(.menu-open) .grain, body[data-route="viewfinder"]:no
 .portrait .c3, .portrait .c4 { border-color: rgb(var(--c-cream) / .7); }
 .member:hover .portrait .c { border-color: var(--hint); }
 .portrait .empty { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; color: rgb(var(--c-cream) / .3); font-size: 10px; letter-spacing: .24em; text-transform: uppercase; }
+.portrait .empty ~ .c { border-color: rgb(var(--c-cream) / .4); }
 .portrait .empty .logo { width: 70px; color: rgb(var(--c-cream) / .12); }
 .fno { position: absolute; right: 30px; bottom: 10px; font-family: var(--mono); font-size: 11px; color: var(--cream); text-shadow: 0 0 6px rgb(var(--c-glow) / .8); }
 .member h3 { margin: 14px 0 2px; font-family: var(--serif); font-weight: 400; font-size: 21px; }
@@ -567,7 +568,7 @@ body:not([data-route="home"]):not([data-route="viewfinder"]) { touch-action: man
   .leader { grid-template-columns: minmax(0, 40%) minmax(0, 1fr); gap: 18px; }
   .leader-text { padding: 14px 14px 14px 0; }
   .leader p { font-size: 11.5px; letter-spacing: .1em; line-height: 1.45; margin-bottom: 8px; }
-  .leader span:not(.c) { font-size: 13px; margin-top: 10px; }
+  .leader-text span { font-size: 13px; margin-top: 10px; }
   /* executives: two to a row, so all eleven fit in a few swipes */
   .tabs { margin-bottom: 24px; }
   .members { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 14px; }
