@@ -209,7 +209,7 @@ export const FESTS = [
 // College leadership, shown above the executive panel in this order. Without a `photo` the card says "Photo soon".
 export const LEADERS = [
   { name: 'Fatema Zohra', role: 'Principal', photo: 'assets/team/principal.webp' },
-  { name: 'Jahed Sir', role: 'Chief Club Coordinator', photo: 'assets/team/chief-club-coordinator.webp' },
+  { name: 'Md. Jahedul Hoque', role: 'Chief Club Coordinator', photo: 'assets/team/chief-club-coordinator.webp' },
   { name: 'Harunur Rashid Bhuiyan', role: 'Club Moderator', photo: null },
 ];
 
